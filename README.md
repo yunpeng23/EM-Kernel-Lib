@@ -54,3 +54,5 @@ python benchmark/fdfd/bench_scalar_transverse_electric_2d.py --backend cuda
 ```
 
 独立运行输出每次调用的中位耗时（微秒），包括分配和调用，不计输入传输、参考验证和首次编译。作为 Agent 子模块时，入口复用工作区的计时、验证和归档工具。CUDA 不可用时直接报错。
+
+三维 Yee 电场更新默认 CUDA 实现为 `cuda_opt20`，采用 32×4 线程块及每线程计算三个电场分量。显式坐标覆盖三轴周期前驱，超出二维/三维 grid 限制时使用线性三分量融合。可通过 `implementation="cuda_b256"` 显式选择首版实现。NumPy 接口与物理契约保持一致。

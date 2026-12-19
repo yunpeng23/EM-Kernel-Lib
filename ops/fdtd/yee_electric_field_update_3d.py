@@ -9,10 +9,10 @@ ROOT = Path(__file__).resolve().parents[2]
 NAME = 'yee_electric_field_update_3d'
 
 
-@lru_cache(maxsize=2)
-def _kernel(precision):
+@lru_cache(maxsize=8)
+def _kernel(precision, suffix=''):
     import cupy as cp
-    source = (ROOT / 'src' / 'fdtd' / (NAME + '.cu')).read_text()
+    source = (ROOT / 'src' / 'fdtd' / (NAME + suffix + '.cu')).read_text()
     return cp.RawKernel(source, NAME, options=('--std=c++17', '-I' + str(ROOT / 'include'),
                                                '-DREAL_TYPE=' + precision))
 
@@ -88,6 +88,17 @@ def yee_electric_field_update_3d(e, h, epsilon, sigma, spacing, dt, *,
         raise ValueError('grid exceeds CUDA x limit')
     out = xp.empty_like(e)
     dimensions = tuple(np.int64(n) for n in e.shape[1:])
+    if implementation == 'cuda_opt20':
+        nx, ny, nz = e.shape[1:]
+        precision = 'float' if scalar is np.float32 else 'double'
+        args = (e, h, epsilon, sigma, out, *dimensions, *steps, dt)
+        if (ny+3)//4 <= 65535 and (nx+0)//1 <= 65535:
+            kernel = _kernel(precision, '_xyz128')
+            kernel(((nz+31)//32, (ny+3)//4, (nx+0)//1), (32,4,1), args)
+            return out
+        kernel = _kernel(precision, '_cell')
+        kernel(((nx*ny*nz+threads-1)//threads,), (threads,), args)
+        return out
     kernel = _kernel('float' if scalar is np.float32 else 'double')
     kernel((grid,), (threads,), (e, h, epsilon, sigma, out, *dimensions, *steps, dt))
     return out
