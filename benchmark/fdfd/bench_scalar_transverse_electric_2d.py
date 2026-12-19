@@ -6,7 +6,16 @@ import sys
 
 def main():
     source = Path(__file__).resolve().parents[2]
-    repo = next(p for p in source.parents if (p / 'tools/bench_operator.py').is_file())
+    repo = next((p for p in source.parents if (p / 'tools/bench_operator.py').is_file()
+                 and (p / 'frameworks/EM-Kernel-Lib/emkernels.py').is_file()
+                 and (source == p / 'frameworks/EM-Kernel-Lib' or p / 'projects' in source.parents)), None)
+    if repo is None:
+        if (source / 'emkernels.py').is_file():
+            sys.path.insert(0, str(source))
+        else:
+            sys.path.insert(0, str(source.parent))
+        from emkernels.benchmark.standalone import run
+        return run('fdfd.scalar_transverse_electric_2d')
     trusted = repo / 'frameworks' / 'EM-Kernel-Lib' / 'test' / 'fdfd' / 'test_scalar_transverse_electric_2d.py'
     local = source / 'test' / 'fdfd' / trusted.name
     if local.read_bytes() != trusted.read_bytes():

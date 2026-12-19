@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "EM-Kernel-Lib"
+version = "0.1.0"
+description = "Electromagnetic operators for NumPy and NVIDIA CUDA"
+requires-python = ">=3.9"
+dependencies = ["numpy>=1.24"]
+
+[project.optional-dependencies]
+cuda12 = ["cupy-cuda12x>=13"]
+cuda13 = ["cupy-cuda13x>=14"]
+
+[tool.setuptools]
+package-dir = {emkernels = "."}
+
+packages = [
+  "emkernels",
+  "emkernels.benchmark",
+  "emkernels.ops",
+  "emkernels.registry",
+  "emkernels.test",
+  "emkernels.benchmark.fdfd",
+  "emkernels.ops.fdfd",
+  "emkernels.ops.linalg",
+  "emkernels.ops.fdtd",
+  "emkernels.registry.fdfd",
+  "emkernels.test.fdfd"
+]
+
+[tool.setuptools.package-data]
+emkernels = ["src/*/*.cu", "include/*/*.cuh"]

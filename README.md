@@ -1,6 +1,15 @@
 # EM-Kernel-Lib 独立电磁算子库
 
-新增算子见[单算子入库规范](../../docs/OPERATOR_INTEGRATION.md)。
+单独安装时，在已激活的 Python 环境中执行以下命令。
+
+```bash
+git clone https://github.com/yunpeng23/EM-Kernel-Lib.git
+cd EM-Kernel-Lib
+python -m pip install .
+python -m unittest emkernels.test.fdfd.test_scalar_transverse_electric_2d
+```
+
+NumPy 可运行 CPU 版本。使用 NVIDIA GPU 时安装与 CUDA 版本匹配的 CuPy，例如 CUDA 12 环境可用 `python -m pip install '.[cuda12]'`。
 
 采用数值方法和算子全名作为标识。当前实现为 `fdfd.scalar_transverse_electric_2d`，对应频域二维标量横电算子。新算子可按 fdtd、fem 或 linalg 等分类扩展。
 
@@ -12,13 +21,13 @@
 | include/fdfd/ | .cuh 设备端类型与辅助定义，C++ 接口按需增加 .h |
 | src/fdfd/ | .cu 核函数实现 |
 | test/fdfd/ | 每个 test_算子名.py 内定义 cpu_reference 与正确性测试 |
-| benchmark/fdfd/ | 调用仓库公共计时工具，加载当前框架副本 |
+| benchmark/fdfd/ | 单版本计时，独立运行时输出到终端 |
 
 框架还保留 CLI 已有的 CSR 和 Yee 兼容实现，分别位于 linalg 和 fdtd 分类。它们通过 `registry/candidates.py` 接入原有执行器，尚未作为新的全名接口发布。
 
 ## 调用
 
-在仓库根目录使用 `PYTHONPATH=frameworks/EM-Kernel-Lib python` 或安装根项目后导入 emkernels。直接调用按输入数组类型选择后端，注册接口可以明确指定后端。当前 CUDA 默认 block 256 为启动参数，性能待验证。性能基线为 array_roll。
+可在源码根目录直接导入 `emkernels`，也可在安装后从其他目录导入。直接调用按输入数组类型选择后端，注册接口可以明确指定后端。CUDA 默认使用每块 256 线程的融合核，NumPy 默认使用 array_roll。
 
 ```python
 import emkernels
@@ -38,17 +47,11 @@ np.testing.assert_allclose(fn(*args), out)
 
 ## 验证和测量
 
-在仓库根目录按任务阶段执行。框架测试可用 NumPy，CUDA 验收需要目标卡和 CuPy。框架 benchmark 复用公共测量入口，实验副本使用其自身 benchmark 脚本，详见[实验工作区](../../docs/FRAMEWORK_PROJECTS.md)。
+在算子仓库根目录执行以下命令。默认规格为 512×512、2048×2048、4096×4096，首次运行会先逐点核对独立 CPU 参考。可重复传入 `--shape` 指定其他规格。
 
 ```bash
-PYTHONPATH=frameworks/EM-Kernel-Lib python -m unittest emkernels.test.fdfd.test_scalar_transverse_electric_2d
-python -m agent validate --operator fdfd.scalar_transverse_electric_2d --backend cuda
-# 单版本开发测量，默认小、中、大三档
-python frameworks/EM-Kernel-Lib/benchmark/fdfd/bench_scalar_transverse_electric_2d.py --backend cuda
+python benchmark/fdfd/bench_scalar_transverse_electric_2d.py --backend numpy --shape 17 23
+python benchmark/fdfd/bench_scalar_transverse_electric_2d.py --backend cuda
 ```
 
-未指定测试负载时，开发 bench 默认按小、中、大三档分别验证和计时。各算子在框架内定义适合自身的尺寸，二维标量横电算子依次为 512×512、2048×2048、4096×4096。明确指定的规格优先，不自动补齐其他档位。
-
-框架 benchmark 通过 `tools/bench_operator.py` 调用 `agent.workflow.benchmark`，只测注册的默认实现或 `--implementation` 指定的一个实现。规格优先级为重复传入的 `--shape`、`--task` 文件的 `cases`、框架默认三档。`--profile` 仅用于独立诊断。优化任务确认后通过 `python -m agent optimize` 执行配对搜索。 使用 `--shape 257 383 --shape 512 512` 可指定两组规格。
-
-旧 CLI 标识 te2d 可继续解析。运行记录 v2 使用 agent 与 frameworks/EM-Kernel-Lib 两份文件清单计算组合源码身份。历史 v1 记录仅包含 agent。
+独立运行输出每次调用的中位耗时（微秒），包括分配和调用，不计输入传输、参考验证和首次编译。作为 Agent 子模块时，入口复用工作区的计时、验证和归档工具。CUDA 不可用时直接报错。
