@@ -46,28 +46,6 @@ def physical_cases(operator):
             mass = 1j * p['omega'] * p['mu'] * 0.25 - p['omega']**2 * p['mu'] * 2
             case.name = 'discrete-Fourier-' + str(mode)
             yield case, (eigen + mass) * case.arrays['u']
-    elif operator == 'yee_e':
-        case = make_case(operator, (4, 5, 7), 'float64', 802)
-        case.arrays['h'][:] = 3
-        case.name = 'constant-H-conductivity-decay'
-        loss = case.arrays['sigma'] * case.params['dt'] / 2
-        yield case, (case.arrays['epsilon'] - loss) / (case.arrays['epsilon'] + loss) * case.arrays['e']
-        case = make_case(operator, (5, 7, 9), 'float64', 803)
-        case.arrays['e'][:] = 0
-        case.arrays['sigma'][:] = 0
-        case.arrays['epsilon'][:] = 2
-        i, j, k = np.indices((5, 7, 9))
-        phase = 2 * np.pi * (i / 5 + 2 * j / 7 + 3 * k / 9)
-        amp = [0.5, 1.3, -0.7]
-        symbols = [(1 - np.exp(-2j * np.pi * m / n)) / h
-                   for m, n, h in zip((1, 2, 3), (5, 7, 9), case.params['spacing'])]
-        out = np.empty_like(case.arrays['e'])
-        for c in range(3):
-            case.arrays['h'][c] = amp[c] * np.cos(phase)
-            b, d = (c + 1) % 3, (c + 2) % 3
-            out[c] = case.params['dt'] / 2 * np.real((symbols[b] * amp[d] - symbols[d] * amp[b]) * np.exp(1j * phase))
-        case.name = 'backward-curl-Fourier'
-        yield case, out
 
 
 def validate(candidate, operator, backend):
@@ -78,30 +56,6 @@ def validate(candidate, operator, backend):
 
 
 def resolve(operator):
-    return {TE: te2d, 'csr_spmv': csr_spmv, 'yee_e': yee_e}[canonical(operator)]
-
-
-def csr_spmv(a, p):
-    out = np.zeros(len(a['indptr']) - 1, dtype=a['data'].dtype)
-    for row in range(out.size):
-        for k in range(int(a['indptr'][row]), int(a['indptr'][row + 1])):
-            out[row] += a['data'][k] * a['x'][a['indices'][k]]
-    return out
-
-
-def yee_e(a, p):
-    e, h = a['e'], a['h']
-    out = np.empty_like(e)
-    shape = e.shape[1:]
-    for c in range(3):
-        b, d = (c + 1) % 3, (c + 2) % 3
-        for pos in np.ndindex(shape):
-            prev_b, prev_d = list(pos), list(pos)
-            prev_b[b] = (prev_b[b] - 1) % shape[b]
-            prev_d[d] = (prev_d[d] - 1) % shape[d]
-            curl = (h[(d,) + pos] - h[(d,) + tuple(prev_b)]) / p['spacing'][b]
-            curl -= (h[(b,) + pos] - h[(b,) + tuple(prev_d)]) / p['spacing'][d]
-            index = (c,) + pos
-            eps, loss = a['epsilon'][index], a['sigma'][index] * p['dt'] / 2
-            out[index] = ((eps - loss) * e[index] + p['dt'] * curl) / (eps + loss)
-    return out
+    if canonical(operator) != TE:
+        raise ValueError('unknown operator: ' + operator)
+    return te2d

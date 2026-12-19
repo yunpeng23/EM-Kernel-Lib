@@ -11,7 +11,7 @@ python -m unittest emkernels.test.fdfd.test_scalar_transverse_electric_2d
 
 NumPy 可运行 CPU 版本。使用 NVIDIA GPU 时安装与 CUDA 版本匹配的 CuPy，例如 CUDA 12 环境可用 `python -m pip install '.[cuda12]'`。
 
-采用数值方法和算子全名作为标识。当前实现为 `fdfd.scalar_transverse_electric_2d`，对应频域二维标量横电算子。新算子可按 fdtd、fem 或 linalg 等分类扩展。
+采用数值方法和算子全名作为标识。当前实现为 `fdfd.scalar_transverse_electric_2d`，对应频域二维标量横电算子。
 
 | 框架根目录下的路径 | 职责 |
 | --- | --- |
@@ -22,8 +22,6 @@ NumPy 可运行 CPU 版本。使用 NVIDIA GPU 时安装与 CUDA 版本匹配的
 | src/fdfd/ | .cu 核函数实现 |
 | test/fdfd/ | 每个 test_算子名.py 内定义 cpu_reference 与正确性测试 |
 | benchmark/fdfd/ | 单版本计时，独立运行时输出到终端 |
-
-框架还保留 CLI 已有的 CSR 和 Yee 兼容实现，分别位于 linalg 和 fdtd 分类。它们通过 `registry/candidates.py` 接入原有执行器，尚未作为新的全名接口发布。
 
 ## 调用
 

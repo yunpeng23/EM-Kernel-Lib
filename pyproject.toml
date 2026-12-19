@@ -24,8 +24,6 @@ packages = [
   "emkernels.test",
   "emkernels.benchmark.fdfd",
   "emkernels.ops.fdfd",
-  "emkernels.ops.linalg",
-  "emkernels.ops.fdtd",
   "emkernels.registry.fdfd",
   "emkernels.test.fdfd"
 ]
