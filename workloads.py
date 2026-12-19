@@ -66,7 +66,7 @@ def validate_task(s, *, development=False):
     required = {'name', 'operator', 'backend', 'dtype', 'cases', 'seed', 'budget', 'measurement'}
     if not development:
         required.add('acceptance')
-    if set(s) - required - {'parameters', 'candidates', 'device'} or required - set(s):
+    if set(s) - required - {'parameters', 'candidates', 'device', 'baseline'} or required - set(s):
         raise ValueError('unknown or missing task fields')
     import re
     if not isinstance(s['name'], str) or not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}', s['name']):
@@ -88,7 +88,7 @@ def validate_task(s, *, development=False):
             raise ValueError('case dimensions invalid')
         for size in shape:
             positive(size, 'case dimension', True, 1000000)
-        if math.prod(shape) > (4096**2 if development and s['operator'] == TE else 2000000):
+        if math.prod(shape) > (4096**2 if s['operator'] == TE else 2000000):
             raise ValueError('case exceeds built-in workload size limit')
     if set(s['budget']) != ({'max_seconds'} if development else {'max_candidates', 'max_seconds'}):
         raise ValueError('budget fields invalid')
@@ -101,6 +101,8 @@ def validate_task(s, *, development=False):
         positive(s['measurement'][key], key, True, maximum)
     if s['measurement']['repeats'] < 5:
         raise ValueError('at least five repetitions required')
+    if 'baseline' in s and (development or not isinstance(s['baseline'], str) or not s['baseline']):
+        raise ValueError('invalid baseline ID')
     if not development:
         if set(s['acceptance']) != {'min_speedup', 'max_regression'}:
             raise ValueError('acceptance fields invalid')
