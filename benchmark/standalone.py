@@ -13,7 +13,7 @@ from ..workloads import development_task, make_case
 def run(operator):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--backend', choices=['numpy', 'cuda'], default='cuda')
-    parser.add_argument('--shape', type=int, nargs=2, action='append')
+    parser.add_argument('--shape', type=int, nargs='+', action='append')
     parser.add_argument('--implementation')
     parser.add_argument('--device', type=int, default=0)
     parser.add_argument('--warmup', type=int, default=5)

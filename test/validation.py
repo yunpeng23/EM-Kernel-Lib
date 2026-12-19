@@ -2,7 +2,8 @@
 import hashlib
 import numpy as np
 from emkernels.test.fdfd.test_scalar_transverse_electric_2d import cpu_reference as te2d
-from emkernels.registry.candidates import TE, canonical
+from emkernels.registry.candidates import TE, YEE, canonical
+from emkernels.test.fdtd.test_yee_electric_field_update_3d import cpu_reference as yee_reference, physical_checks
 from emkernels.workloads import make_case, validation_cases
 
 
@@ -11,6 +12,10 @@ def fingerprint(arrays, backend):
 
 
 def check(candidate, case, backend, expected=None):
+    if canonical(backend.operator) == YEE:
+        if (not all(np.isfinite(a).all() for a in case.arrays.values())
+                or np.min(case.arrays['epsilon']) <= 0 or np.min(case.arrays['sigma']) < 0):
+            raise ValueError('invalid field or material samples')
     arrays = backend.prepare(case.arrays)
     before = fingerprint(arrays, backend)
     if expected is None:
@@ -33,7 +38,9 @@ def check(candidate, case, backend, expected=None):
 
 
 def physical_cases(operator):
-    if canonical(operator) == TE:
+    if canonical(operator) == YEE:
+        yield from physical_checks()
+    elif canonical(operator) == TE:
         for mode in ((0, 0), (2, 3), (4, 5)):
             case = make_case(operator, (8, 10), 'complex128', 801)
             i, k = np.indices((8, 10))
@@ -56,6 +63,8 @@ def validate(candidate, operator, backend):
 
 
 def resolve(operator):
+    if canonical(operator) == YEE:
+        return yee_reference
     if canonical(operator) != TE:
         raise ValueError('unknown operator: ' + operator)
     return te2d

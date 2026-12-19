@@ -23,6 +23,10 @@ packages = [
   "emkernels.registry",
   "emkernels.test",
   "emkernels.benchmark.fdfd",
+  "emkernels.benchmark.fdtd",
+  "emkernels.ops.fdtd",
+  "emkernels.registry.fdtd",
+  "emkernels.test.fdtd",
   "emkernels.ops.fdfd",
   "emkernels.registry.fdfd",
   "emkernels.test.fdfd"

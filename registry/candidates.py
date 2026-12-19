@@ -4,11 +4,13 @@ from pathlib import Path
 from emkernels.registry import get_operator, list_operators, registration
 
 TE = 'fdfd.scalar_transverse_electric_2d'
+YEE = 'fdtd.yee_electric_field_update_3d'
 
 
 def project_path(name):
-    if canonical(name) in (TE, TE.split('.')[1]):
-        return Path(*TE.split('.'))
+    for op in OPERATORS:
+        if canonical(name) in (op, op.split('.')[-1]):
+            return Path(*op.split('.'))
     return Path(name)
 
 

@@ -7,11 +7,12 @@ git clone https://github.com/yunpeng23/EM-Kernel-Lib.git
 cd EM-Kernel-Lib
 python -m pip install .
 python -m unittest emkernels.test.fdfd.test_scalar_transverse_electric_2d
+python -m unittest emkernels.test.fdtd.test_yee_electric_field_update_3d
 ```
 
 NumPy 可运行 CPU 版本。使用 NVIDIA GPU 时安装与 CUDA 版本匹配的 CuPy，例如 CUDA 12 环境可用 `python -m pip install '.[cuda12]'`。
 
-采用数值方法和算子全名作为标识。当前实现为 `fdfd.scalar_transverse_electric_2d`，对应频域二维标量横电算子。
+采用数值方法和算子全名作为标识。当前提供三维周期 Yee 电场单步更新 `fdtd.yee_electric_field_update_3d` 和 `fdfd.scalar_transverse_electric_2d`，对应频域二维标量横电算子。
 
 | 框架根目录下的路径 | 职责 |
 | --- | --- |

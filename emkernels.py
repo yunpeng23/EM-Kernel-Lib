@@ -5,4 +5,4 @@ __path__ = [str(Path(__file__).resolve().parent)]
 __package__ = __name__
 
 from .registry import get_operator, list_implementations, list_operators
-from .ops import fdfd
+from .ops import fdfd, fdtd

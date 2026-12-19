@@ -4,7 +4,7 @@ import json
 import math
 from pathlib import Path
 import numpy as np
-from emkernels.registry.candidates import OPERATORS, TE, canonical
+from emkernels.registry.candidates import OPERATORS, TE, YEE, canonical
 
 
 @dataclass
@@ -31,7 +31,11 @@ def load_task(path):
 
 
 # Default development workloads live beside the operator-specific input generators.
-DEFAULT_CASES = {TE: ((512, 512), (2048, 2048), (4096, 4096))}
+DEFAULT_CASES = {
+    TE: ((512, 512), (2048, 2048), (4096, 4096)),
+    YEE: ((64, 64, 64), (128, 128, 128), (256, 256, 256)),
+}
+DTYPES = {TE: ('complex64', 'complex128'), YEE: ('float32', 'float64')}
 
 
 def development_task(operator, backend, overrides=None):
@@ -41,8 +45,8 @@ def development_task(operator, backend, overrides=None):
         raise ValueError('benchmark task belongs to a different operator')
     data.update(operator=operator, backend=backend)
     data.setdefault('name', operator.split('.')[-1])
-    data.setdefault('seed', 20261216)
-    data.setdefault('dtype', 'complex64')
+    data.setdefault('seed', 20261219 if operator == YEE else 20261216)
+    data.setdefault('dtype', DTYPES.get(operator, ('complex64',))[0])
     if 'cases' not in data:
         if operator not in DEFAULT_CASES:
             raise ValueError('specify cases for this operator')
@@ -73,7 +77,7 @@ def validate_task(s, *, development=False):
         raise ValueError('unsafe task name')
     if s['operator'] not in OPERATORS or s['backend'] not in ('numpy', 'cuda'):
         raise ValueError('unknown operator or backend')
-    expected = ('complex64', 'complex128')
+    expected = DTYPES[s['operator']]
     if s['dtype'] not in expected:
         raise ValueError('dtype not supported for operator')
     if type(s['seed']) is not int or not 0 <= s['seed'] < 2**32:
@@ -83,7 +87,7 @@ def validate_task(s, *, development=False):
     if not isinstance(s['cases'], list) or not 1 <= len(s['cases']) <= 8:
         raise ValueError('one to eight cases required')
     for shape in s['cases']:
-        if not isinstance(shape, list) or len(shape) != 2:
+        if not isinstance(shape, list) or len(shape) != len(DEFAULT_CASES[s['operator']][0]):
             raise ValueError('case dimensions invalid')
         for size in shape:
             positive(size, 'case dimension', True, 1000000)
@@ -120,10 +124,13 @@ def validate_task(s, *, development=False):
     if not isinstance(custom, dict) or set(custom) - set(defaults):
         raise ValueError('unknown physical parameter')
     defaults.update(custom)
-    if len(defaults.get('spacing', [])) != 2:
+    if not isinstance(defaults['spacing'], (list, tuple)) or len(defaults['spacing']) != len(DEFAULT_CASES[s['operator']][0]):
         raise ValueError('invalid spacing')
     for step in defaults.get('spacing', []):
         positive(step, 'spacing')
+    if s['operator'] == YEE:
+        positive(defaults['dt'], 'dt')
+        return
     positive(defaults['mu'], 'mu')
     if 'omega' in defaults and (type(defaults['omega']) not in (int, float) or
                                 not math.isfinite(defaults['omega']) or defaults['omega'] < 0):
@@ -132,6 +139,8 @@ def validate_task(s, *, development=False):
 
 def parameters(operator):
     operator = canonical(operator)
+    if operator == YEE:
+        return dict(spacing=[0.7, 1.1, 0.9], dt=0.04)
     if operator != TE:
         raise ValueError('unknown operator: ' + operator)
     return dict(spacing=[0.7, 1.3], omega=0.8, mu=1.2)
@@ -142,6 +151,18 @@ def make_case(operator, shape, dtype, seed, custom=None):
     p.update(custom or {})
     rng = np.random.default_rng(seed)
     dtype = np.dtype(dtype)
+    if canonical(operator) == YEE:
+        if dtype.name not in DTYPES[YEE] or len(shape) != 3:
+            raise ValueError('expected a 3D real workload')
+        dims = (3, *shape)
+        def sample(lo, hi):
+            value = rng.random(dims, dtype=dtype)
+            value *= hi - lo
+            value += lo
+            return value
+        arrays = dict(e=sample(-1, 1), h=sample(-1, 1),
+                      epsilon=sample(1, 4), sigma=sample(0, 0.5))
+        return Case(str(tuple(shape)) + '/' + dtype.name + '/seed=' + str(seed), arrays, p)
     if dtype not in (np.dtype('complex64'), np.dtype('complex128')):
         raise ValueError('expected complex64 or complex128')
     real = np.float32 if dtype == np.complex64 else np.float64
@@ -152,6 +173,8 @@ def make_case(operator, shape, dtype, seed, custom=None):
 
 
 def validation_cases(operator):
-    shapes = [(1, 1), (2, 7), (9, 5)]
+    operator = canonical(operator)
+    shapes = ([(1, 1, 1), (1, 2, 3), (3, 1, 5), (5, 7, 1), (17, 19, 23)]
+              if operator == YEE else [(1, 1), (2, 7), (9, 5)])
     return [make_case(operator, shape, dtype, 719 + i)
-            for dtype in ('complex64', 'complex128') for i, shape in enumerate(shapes)]
+            for dtype in DTYPES[operator] for i, shape in enumerate(shapes)]

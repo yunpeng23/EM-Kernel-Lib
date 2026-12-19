@@ -1,2 +1,2 @@
 from .registry import get_operator, list_implementations, list_operators
-from .ops import fdfd
+from .ops import fdfd, fdtd
