@@ -4,7 +4,7 @@ import json
 import math
 from pathlib import Path
 import numpy as np
-from emkernels.registry.candidates import OPERATORS, TE, YEE, canonical
+from emkernels.registry.candidates import OPERATORS, TE, YEE, MAG, canonical
 
 
 @dataclass
@@ -34,8 +34,9 @@ def load_task(path):
 DEFAULT_CASES = {
     TE: ((512, 512), (2048, 2048), (4096, 4096)),
     YEE: ((64, 64, 64), (128, 128, 128), (256, 256, 256)),
+    MAG: ((64,64,64), (128,128,128), (256,256,256)),
 }
-DTYPES = {TE: ('complex64', 'complex128'), YEE: ('float32', 'float64')}
+DTYPES = {TE: ('complex64', 'complex128'), YEE: ('float32', 'float64'), MAG: ('float32', 'float64')}
 
 
 def development_task(operator, backend, overrides=None):
@@ -45,7 +46,7 @@ def development_task(operator, backend, overrides=None):
         raise ValueError('benchmark task belongs to a different operator')
     data.update(operator=operator, backend=backend)
     data.setdefault('name', operator.split('.')[-1])
-    data.setdefault('seed', 20261219 if operator == YEE else 20261216)
+    data.setdefault('seed', 20261219 if operator in (YEE, MAG) else 20261216)
     data.setdefault('dtype', DTYPES.get(operator, ('complex64',))[0])
     if 'cases' not in data:
         if operator not in DEFAULT_CASES:
@@ -91,7 +92,7 @@ def validate_task(s, *, development=False):
             raise ValueError('case dimensions invalid')
         for size in shape:
             positive(size, 'case dimension', True, 1000000)
-        if math.prod(shape) > 4096**2:
+        if math.prod(shape) > (256**3 if s['operator'] == MAG else 4096**2):
             raise ValueError('case exceeds built-in workload size limit')
     if set(s['budget']) != ({'max_seconds'} if development else {'max_candidates', 'max_seconds'}):
         raise ValueError('budget fields invalid')
@@ -128,7 +129,7 @@ def validate_task(s, *, development=False):
         raise ValueError('invalid spacing')
     for step in defaults.get('spacing', []):
         positive(step, 'spacing')
-    if s['operator'] == YEE:
+    if s['operator'] in (YEE, MAG):
         positive(defaults['dt'], 'dt')
         return
     positive(defaults['mu'], 'mu')
@@ -139,7 +140,7 @@ def validate_task(s, *, development=False):
 
 def parameters(operator):
     operator = canonical(operator)
-    if operator == YEE:
+    if operator in (YEE, MAG):
         return dict(spacing=[0.7, 1.1, 0.9], dt=0.04)
     if operator != TE:
         raise ValueError('unknown operator: ' + operator)
@@ -151,7 +152,7 @@ def make_case(operator, shape, dtype, seed, custom=None):
     p.update(custom or {})
     rng = np.random.default_rng(seed)
     dtype = np.dtype(dtype)
-    if canonical(operator) == YEE:
+    if canonical(operator) in (YEE, MAG):
         if dtype.name not in DTYPES[YEE] or len(shape) != 3:
             raise ValueError('expected a 3D real workload')
         dims = (3, *shape)
@@ -160,8 +161,11 @@ def make_case(operator, shape, dtype, seed, custom=None):
             value *= hi - lo
             value += lo
             return value
-        arrays = dict(e=sample(-1, 1), h=sample(-1, 1),
-                      epsilon=sample(1, 4), sigma=sample(0, 0.5))
+        arrays = dict(e=sample(-1, 1), h=sample(-1, 1))
+        if canonical(operator) == MAG:
+            arrays['mu'] = sample(1, 4)
+        else:
+            arrays.update(epsilon=sample(1, 4), sigma=sample(0, 0.5))
         return Case(str(tuple(shape)) + '/' + dtype.name + '/seed=' + str(seed), arrays, p)
     if dtype not in (np.dtype('complex64'), np.dtype('complex128')):
         raise ValueError('expected complex64 or complex128')
@@ -175,6 +179,6 @@ def make_case(operator, shape, dtype, seed, custom=None):
 def validation_cases(operator):
     operator = canonical(operator)
     shapes = ([(1, 1, 1), (1, 2, 3), (3, 1, 5), (5, 7, 1), (17, 19, 23)]
-              if operator == YEE else [(1, 1), (2, 7), (9, 5)])
+              if operator in (YEE, MAG) else [(1, 1), (2, 7), (9, 5)])
     return [make_case(operator, shape, dtype, 719 + i)
             for dtype in DTYPES[operator] for i, shape in enumerate(shapes)]

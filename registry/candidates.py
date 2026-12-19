@@ -5,6 +5,7 @@ from emkernels.registry import get_operator, list_operators, registration
 
 TE = 'fdfd.scalar_transverse_electric_2d'
 YEE = 'fdtd.yee_electric_field_update_3d'
+MAG = 'fdtd.yee_magnetic_field_update_3d'
 
 
 def project_path(name):
