@@ -82,3 +82,76 @@ class TestMagnetic(unittest.TestCase):
         np.testing.assert_array_equal(out.get(),expected)
         for got,want in zip(arrays,(e,h,mu)):
             np.testing.assert_array_equal(got.get(),want)
+
+
+def physical_checks():
+    """Analytic checks independent of both roll and the slice-based oracle."""
+    from emkernels.workloads import make_case
+    from emkernels.registry.candidates import MAG
+
+    for dtype in ('float32', 'float64'):
+        # A non-multiple of the block size with nonuniform component-wise mu.
+        case = make_case(MAG, (7, 11, 13), dtype, 1701)
+        case.name = 'magnetic-constant-' + dtype
+        case.arrays['e'].fill(2)
+        yield case, case.arrays['h'].copy()
+        for axis in range(3):
+            shape = [7, 11, 13]
+            shape[(axis + 2) % 3] = 1
+            for sign in (1, -1):
+                case = make_case(MAG, shape, dtype, 1702 + axis)
+                case.name = f'magnetic-periodic-{axis}-{sign:+d}-{dtype}'
+                field, target = (axis + sign) % 3, (axis - sign) % 3
+                e = case.arrays['e']
+                e.fill(0)
+                # E is a unit plane at coordinate zero. Its forward difference
+                # is -1 at zero and +1 at the opposite periodic face.
+                np.moveaxis(e[field], axis, 0)[0] = 1
+                expected = case.arrays['h'].copy()
+                view = np.moveaxis(expected[target], axis, 0)
+                mu = np.moveaxis(case.arrays['mu'][target], axis, 0)
+                scale = sign * case.params['dt'] / case.params['spacing'][axis]
+                view[0] += scale / mu[0]
+                view[-1] -= scale / mu[-1]
+                yield case, expected
+
+
+def check_legacy_dispatch(call, arrays, params):
+    """Check actual old-kernel dispatch, even when a wrong kernel gives equal values."""
+    from unittest.mock import patch
+    namespace = call.func.__globals__
+    original = namespace['_kernel']
+    calls = []
+
+    def observe(precision, suffix=''):
+        calls.append(suffix)
+        return original(precision, suffix) if suffix else original(precision)
+
+    with patch.dict(namespace, _kernel=observe):
+        out = call(**arrays, **params)
+    if calls != ['']:
+        raise ValueError(f'cuda_b256 did not select the legacy kernel: {calls}')
+    return out
+
+
+class TestMagneticRoutes(unittest.TestCase):
+    def test_analytic_cases(self):
+        cases = list(physical_checks())
+        self.assertEqual(len({case.name for case, _ in cases}), 14)
+        for case, expected in cases:
+            with self.subTest(case=case.name):
+                result = cpu_reference(**case.arrays, **case.params)
+                tol = 3e-5 if result.dtype == np.float32 else 2e-12
+                np.testing.assert_allclose(result, expected, rtol=tol, atol=tol)
+
+    def test_wrong_explicit_route_rejected(self):
+        from functools import partial
+
+        def wrong_call(**kwargs):
+            return _kernel('float', '_fused')
+
+        with self.assertRaisesRegex(ValueError, 'legacy kernel'):
+            # Use a local test double to avoid compiling any kernel.
+            from types import FunctionType
+            wrong = FunctionType(wrong_call.__code__, {'_kernel': lambda *args: None})
+            check_legacy_dispatch(partial(wrong), {}, {})

@@ -4,7 +4,7 @@ import numpy as np
 from emkernels.test.fdfd.test_scalar_transverse_electric_2d import cpu_reference as te2d
 from emkernels.registry.candidates import TE, YEE, MAG, canonical
 from emkernels.test.fdtd.test_yee_electric_field_update_3d import cpu_reference as yee_reference, physical_checks
-from emkernels.test.fdtd.test_yee_magnetic_field_update_3d import cpu_reference as magnetic_reference
+from emkernels.test.fdtd.test_yee_magnetic_field_update_3d import cpu_reference as magnetic_reference, physical_checks as magnetic_checks
 from emkernels.workloads import make_case, validation_cases
 
 
@@ -40,8 +40,17 @@ def check(candidate, case, backend, expected=None):
                 rtol=rtol, atol=atol)
 
 
+def required_physics(operator):
+    cases = list(physical_cases(operator))
+    if not cases:
+        raise ValueError('missing physical cases for ' + operator)
+    return cases
+
+
 def physical_cases(operator):
-    if canonical(operator) == YEE:
+    if canonical(operator) == MAG:
+        yield from magnetic_checks()
+    elif canonical(operator) == YEE:
         yield from physical_checks()
     elif canonical(operator) == TE:
         for mode in ((0, 0), (2, 3), (4, 5)):
@@ -61,7 +70,7 @@ def physical_cases(operator):
 def validate(candidate, operator, backend):
     backend.operator = operator
     results = [check(candidate, case, backend) for case in validation_cases(operator)]
-    results.extend(check(candidate, case, backend, expected) for case, expected in physical_cases(operator))
+    results.extend(check(candidate, case, backend, expected) for case, expected in required_physics(operator))
     return results
 
 
@@ -73,3 +82,26 @@ def resolve(operator):
     if canonical(operator) != TE:
         raise ValueError('unknown operator: ' + operator)
     return te2d
+
+
+def validate_routes(registry, operator, backend, selected):
+    """Additional public-entry checks on experimental packages before timing."""
+    if canonical(operator) != MAG or backend.name != 'cuda':
+        return []
+    from emkernels.registry.candidates import Candidate
+    from emkernels.test.fdtd.test_yee_magnetic_field_update_3d import check_legacy_dispatch
+    backend.operator = operator
+    results = []
+    for key in dict.fromkeys(('default', 'cuda_b256', selected)):
+        call = registry.get_operator(operator, backend.name, key)
+        def invoke(arrays, params):
+            if key == 'cuda_b256':
+                return check_legacy_dispatch(call, arrays, params)
+            return call(**arrays, **params)
+        target = Candidate(key, 'public route', invoke)
+        # Exercise the large branch of size-dependent dispatch as well.
+        large = make_case(operator, (65, 65, 65), 'float32', 1711)
+        large.name = 'magnetic-above-64-cubed'
+        for case, expected in required_physics(operator) + [(large, None)]:
+            results.append(dict(route=key, **check(target, case, backend, expected)))
+    return results
