@@ -1,4 +1,4 @@
-"""One periodic, source-free Yee electric update on resident SoA arrays."""
+"""One periodic, source-free Yee magnetic update on resident SoA arrays."""
 from functools import lru_cache
 from numbers import Real
 from pathlib import Path
@@ -70,11 +70,11 @@ def yee_magnetic_field_update_3d(e, h, mu, spacing, dt, *, backend=None, impleme
             out[c] = h[c] - dt * curl / mu[c]
         return out
     threads = blocks[implementation]
-    grid = (e.size + threads - 1) // threads
+    grid = ((e.size // 3 if implementation == "cuda_fused" else e.size) + threads - 1) // threads
     if grid > 2**31-1:
         raise ValueError('grid exceeds CUDA x limit')
     out = xp.empty_like(h)
     dimensions = tuple(np.int64(n) for n in e.shape[1:])
-    kernel = _kernel('float' if scalar is np.float32 else 'double')
+    kernel = _kernel('float' if scalar is np.float32 else 'double', '_fused' if implementation == 'cuda_fused' else '')
     kernel((grid,), (threads,), (e,h,mu,out,*dimensions,*steps,dt))
     return out
