@@ -1,2 +1,3 @@
 from .scalar_transverse_electric_2d import scalar_transverse_electric_2d
 from .scalar_transverse_magnetic_2d import scalar_transverse_magnetic_2d
+from .fdfd_helmholtz_3d import fdfd_helmholtz_3d

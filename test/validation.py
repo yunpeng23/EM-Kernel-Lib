@@ -5,7 +5,7 @@ from emkernels.test.fdfd.test_scalar_transverse_electric_2d import cpu_reference
 from emkernels.registry.candidates import TE, YEE, MAG, DIV, CUR, TM, CURL_F, CURL_B, canonical
 from emkernels.test.fdtd.test_yee_electric_field_update_3d import cpu_reference as yee_reference, physical_checks
 from emkernels.test.fdtd.test_yee_magnetic_field_update_3d import cpu_reference as magnetic_reference, physical_checks as magnetic_checks
-from emkernels.workloads import make_case, validation_cases
+from emkernels.workloads import BASIC, make_case, validation_cases
 
 
 from emkernels.test.fdtd import test_yee_magnetic_flux_divergence_3d as div_checks
@@ -77,7 +77,16 @@ def required_physics(operator):
     return cases
 
 
+def _basic_test(operator):
+    from importlib import import_module
+    category, name = operator.split('.')
+    return import_module(f'{__package__}.{category}.test_{name}')
+
+
 def physical_cases(operator):
+    if operator in BASIC:
+        yield from _basic_test(operator).physical_checks()
+        return
     if canonical(operator) == CURL_B:
         yield from curl_b_checks.physical_checks()
         return
@@ -120,6 +129,8 @@ def validate(candidate, operator, backend):
 
 
 def resolve(operator):
+    if operator in BASIC:
+        return _basic_test(operator).cpu_reference
     if canonical(operator) == CURL_B:
         return curl_b_checks.cpu_reference
     if canonical(operator) == CURL_F:

@@ -29,7 +29,8 @@ packages = [
   "emkernels.test.fdtd",
   "emkernels.ops.fdfd",
   "emkernels.registry.fdfd",
-  "emkernels.test.fdfd"
+  "emkernels.test.fdfd",
+  "emkernels.test.fem", "emkernels.ops.fem", "emkernels.registry.fem", "emkernels.benchmark.fem"
 ]
 
 [tool.setuptools.package-data]

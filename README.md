@@ -60,3 +60,22 @@ python benchmark/fdfd/bench_scalar_transverse_electric_2d.py --backend cuda
 ## 周期 FDTD 示例
 
 从库根目录执行 `python -m examples.yee_loop`，需要 NumPy、CuPy 和 CUDA。32 步点电流激励穿过介质界面，每步用独立旋度复核场更新和磁通散度，最后对比 CPU 与 GPU 探针。示例含同步检查，不用于性能测量。
+
+## 基础场、频域与单元计算
+
+从库根运行 `python -m examples.basic_chain`。归一化一维横波沿 z 传播，三维数组保留横向均匀维度。96 步测试包含预计算吸收系数、软源、偶数点接收阵列和单频累积。另用周期平面波核对 Helmholtz 作用，验证单位四面体的对称性与常量零空间。未验证工程反射率。
+
+各入口使用 `get_operator(name, 'cuda')` 或 `get_operator(name, 'numpy')`，仅接受同精度同设备 C 连续 FP32/FP64 数组。三维标量为 (nx,ny,nz)，向量在前面增加分量轴。复数使用实部、虚部两个平面。有限性、正材料及系数物理范围由调用者保证。FEM 梯度为 (4,3,M)，体积与系数为 (M,)，局部输出为 (4,4,M)。
+
+| 注册名 | 位置参数 | 方程及范围 |
+|---|---|---|
+| `fdtd.yee_electric_flux_divergence_3d` | `e, epsilon, spacing` | ρ=Σ D⁻ₐ(εₐEₐ)，当前边减前边，周期。边到节点，ε 与 E 同位置。 |
+| `fdtd.yee_gradient_3d` | `phi, spacing` | Gₐ=(φ(q+eₐ)−φ(q))/Δa，周期。节点到边，可与前向旋度级联。 |
+| `fdtd.yee_poynting_vector_3d` | `e, h` | S=E×H，E 边沿两个横向正邻平均四点，H 面沿法向正邻平均两点，周期。输入须时间同步，输出在体心。 |
+| `fdtd.yee_energy_density_3d` | `e, h, epsilon, mu` | w=Σ[εₐ Eₐ²+μₐ Hₐ²]/2，各分量已采样，按单元索引汇总，不再插值。同一时刻的非色散材料，求和乘体积可得周期总能量。 |
+| `fdtd.fdtd_cpml_update_3d` | `g, psi, a, b, kappa` | ψ′=bψ+ag，修正导数 g′=g/κ+ψ′。输入 g 为单轴离散导数，返回两个平面 ψ′、g′。调用方提供预计算系数，κ≥1，0≤b≤1。不构造边界层。 |
+| `fdtd.fdtd_source_injection_3d` | `field, source, scale` | out=field+scale·source，同位置软源叠加。注入到单个场分量，不提供硬源覆盖。 |
+| `fdtd.fdtd_probe_sampling_3d` | `field` | out(i,j,k)=field(i,j,2k)，固定 z 偶数点规则接收阵列，奇数长度保留末点。单分量规则采样，不做散点插值。 |
+| `fdtd.fdtd_dft_accumulation_3d` | `acc, sample, phase` | A′=A+sample·exp(−i phase)，单频无归一化，实虚两平面。调用方逐步给出角频率乘时间，累积结果可再次输入。 |
+| `fdfd.fdfd_helmholtz_3d` | `u, epsilon, sigma, spacing, omega, mu` | L(u)=−Δₕu−ω²μεu+iωμσu，周期七点，正时间指数，恒定 μ，实虚两平面。不求逆，不提供吸收边界或向量耦合。 |
+| `fem.fem_tetrahedral_element_matrix` | `grad, volume, coefficient` | Kᵉᵢⱼ=coefficient·volume·∇Nᵢ·∇Nⱼ，输入物理坐标 P1 形函数梯度、正体积及标量系数，输出每元 4×4 刚度。不组装全局矩阵，不含矢量边元。 |

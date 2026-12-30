@@ -53,6 +53,23 @@ DEFAULT_CASES[CURL_B] = DEFAULT_CASES[MAG]
 DTYPES[CURL_B] = DTYPES[MAG]
 
 
+BASIC = {
+    'fdtd.yee_electric_flux_divergence_3d': ({'e': (3,), 'epsilon': (3,)}, 3, {'spacing': [0.7, 1.1, 0.9]}),
+    'fdtd.yee_gradient_3d': ({'phi': ()}, 3, {'spacing': [0.7, 1.1, 0.9]}),
+    'fdtd.yee_poynting_vector_3d': ({'e': (3,), 'h': (3,)}, 3, {}),
+    'fdtd.yee_energy_density_3d': ({'e': (3,), 'h': (3,), 'epsilon': (3,), 'mu': (3,)}, 3, {}),
+    'fdtd.fdtd_cpml_update_3d': ({'g': (), 'psi': (), 'a': (), 'b': (), 'kappa': ()}, 3, {}),
+    'fdtd.fdtd_source_injection_3d': ({'field': (), 'source': ()}, 3, {'scale': 0.4}),
+    'fdtd.fdtd_probe_sampling_3d': ({'field': ()}, 3, {}),
+    'fdtd.fdtd_dft_accumulation_3d': ({'acc': (2,), 'sample': ()}, 3, {'phase': 0.7}),
+    'fdfd.fdfd_helmholtz_3d': ({'u': (2,), 'epsilon': (), 'sigma': ()}, 3, {'spacing': [0.7, 1.1, 0.9], 'omega': 0.8, 'mu': 1.2}),
+    'fem.fem_tetrahedral_element_matrix': ({'grad': (4, 3), 'volume': (), 'coefficient': ()}, 1, {}),
+}
+for _op, (_, _rank, _) in BASIC.items():
+    DEFAULT_CASES[_op] = [(4096,), (32768,), (262144,)] if _rank == 1 else [(n, n, n) for n in (32, 64, 128)]
+    DTYPES[_op] = ('float32', 'float64')
+
+
 def development_task(operator, backend, overrides=None):
     operator = canonical(operator)
     data = dict(overrides or {})
@@ -139,6 +156,18 @@ def validate_task(s, *, development=False):
     if not isinstance(custom, dict) or set(custom) - set(defaults):
         raise ValueError('unknown physical parameter')
     defaults.update(custom)
+    if s['operator'] in BASIC:
+        for key, value in defaults.items():
+            if key == 'spacing':
+                if not isinstance(value, (list, tuple)) or len(value) != 3:
+                    raise ValueError('three steps required')
+                for step in value:
+                    positive(step, key)
+            elif key in ('omega', 'mu'):
+                positive(value, key)
+            elif type(value) not in (int, float) or not math.isfinite(value):
+                raise ValueError('finite scalar required')
+        return
     if not isinstance(defaults['spacing'], (list, tuple)) or len(defaults['spacing']) != len(DEFAULT_CASES[s['operator']][0]):
         raise ValueError('invalid spacing')
     for step in defaults.get('spacing', []):
@@ -158,6 +187,8 @@ def validate_task(s, *, development=False):
 
 def parameters(operator):
     operator = canonical(operator)
+    if operator in BASIC:
+        return dict(BASIC[operator][2])
     if operator in (DIV, CURL_F, CURL_B):
         return dict(spacing=[0.7, 1.1, 0.9])
     if operator in (YEE, MAG, DIV, CUR, CURL_F, CURL_B):
@@ -167,11 +198,28 @@ def parameters(operator):
     return dict(spacing=[0.7, 1.3], omega=0.8, mu=1.2)
 
 
+def _basic_case(operator, shape, dtype, seed, p, rng):
+    fields, rank, _ = BASIC[operator]
+    if len(shape) != rank or dtype.name not in DTYPES[operator]:
+        raise ValueError('wrong rank or dtype')
+    arrays = {}
+    bounds = {'a': (-.2, 0), 'b': (.1, 1), 'sigma': (0, .5)}
+    for name, prefix in fields.items():
+        default = (1, 2) if name in ('epsilon', 'mu', 'volume', 'coefficient', 'kappa') else (-1, 1)
+        low, high = bounds.get(name, default)
+        arrays[name] = rng.uniform(low, high, prefix + tuple(shape)).astype(dtype)
+    if 'grad' in arrays:
+        arrays['grad'][0] = -arrays['grad'][1:].sum(axis=0)
+    return Case(str(tuple(shape)) + '/' + dtype.name + '/seed=' + str(seed), arrays, p)
+
+
 def make_case(operator, shape, dtype, seed, custom=None):
     p = parameters(operator)
     p.update(custom or {})
     rng = np.random.default_rng(seed)
     dtype = np.dtype(dtype)
+    if operator in BASIC:
+        return _basic_case(operator, shape, dtype, seed, p, rng)
     if canonical(operator) in (YEE, MAG, DIV, CUR, CURL_F, CURL_B):
         if dtype.name not in DTYPES[YEE] or len(shape) != 3:
             raise ValueError('expected a 3D real workload')
@@ -206,5 +254,7 @@ def validation_cases(operator):
     operator = canonical(operator)
     shapes = ([(1, 1, 1), (1, 2, 3), (3, 1, 5), (5, 7, 1), (17, 19, 23)]
               if operator in (YEE, MAG, DIV, CUR, CURL_F, CURL_B) else [(1, 1), (2, 7), (9, 5)])
+    if operator in BASIC:
+        shapes = [(1,), (17,), (257,)] if BASIC[operator][1] == 1 else [(1, 1, 1), (1, 2, 3), (17, 19, 23)]
     return [make_case(operator, shape, dtype, 719 + i)
             for dtype in DTYPES[operator] for i, shape in enumerate(shapes)]
