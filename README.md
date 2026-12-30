@@ -12,7 +12,7 @@ python -m unittest emkernels.test.fdtd.test_yee_electric_field_update_3d
 
 NumPy 可运行 CPU 版本。使用 NVIDIA GPU 时安装与 CUDA 版本匹配的 CuPy，例如 CUDA 12 环境可用 `python -m pip install '.[cuda12]'`。
 
-采用数值方法和算子全名作为标识。当前提供三维周期 Yee 电场单步更新 `fdtd.yee_electric_field_update_3d` 和 `fdfd.scalar_transverse_electric_2d`，对应频域二维标量横电算子。
+已注册周期三维 Yee 电场、磁场、含外加电流的电场更新、磁通密度散度，以及二维标量横电和横磁算子。通过 list_operators() 查询完整名称。
 
 | 框架根目录下的路径 | 职责 |
 | --- | --- |

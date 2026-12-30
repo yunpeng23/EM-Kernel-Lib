@@ -2,10 +2,19 @@
 import hashlib
 import numpy as np
 from emkernels.test.fdfd.test_scalar_transverse_electric_2d import cpu_reference as te2d
-from emkernels.registry.candidates import TE, YEE, MAG, canonical
+from emkernels.registry.candidates import TE, YEE, MAG, DIV, CUR, TM, canonical
 from emkernels.test.fdtd.test_yee_electric_field_update_3d import cpu_reference as yee_reference, physical_checks
 from emkernels.test.fdtd.test_yee_magnetic_field_update_3d import cpu_reference as magnetic_reference, physical_checks as magnetic_checks
 from emkernels.workloads import make_case, validation_cases
+
+
+from emkernels.test.fdtd import test_yee_magnetic_flux_divergence_3d as div_checks
+
+
+from emkernels.test.fdtd import test_yee_electric_field_update_with_current_3d as cur_checks
+
+
+from emkernels.test.fdfd import test_scalar_transverse_magnetic_2d as tm_checks
 
 
 def fingerprint(arrays, backend):
@@ -19,6 +28,15 @@ def check(candidate, case, backend, expected=None):
             raise ValueError('invalid field or material samples')
     if canonical(backend.operator) == MAG and (not all(np.isfinite(a).all() for a in case.arrays.values()) or np.min(case.arrays["mu"]) <= 0):
         raise ValueError("invalid field or material samples")
+    if canonical(backend.operator) == DIV:
+        if not all(np.isfinite(v).all() for v in case.arrays.values()) or np.min(case.arrays["mu"]) <= 0:
+            raise ValueError('invalid field or material samples')
+    if canonical(backend.operator) == CUR:
+        if not all(np.isfinite(v).all() for v in case.arrays.values()) or np.min(case.arrays["epsilon"]) <= 0 or np.min(case.arrays["sigma"]) < 0:
+            raise ValueError('invalid field or material samples')
+    if canonical(backend.operator) == TM:
+        if not all(np.isfinite(v).all() for v in case.arrays.values()) or np.min(case.arrays["epsilon"]) <= 0 or np.min(case.arrays["sigma"]) < 0:
+            raise ValueError('invalid field or material samples')
     arrays = backend.prepare(case.arrays)
     before = fingerprint(arrays, backend)
     if expected is None:
@@ -48,6 +66,15 @@ def required_physics(operator):
 
 
 def physical_cases(operator):
+    if canonical(operator) == TM:
+        yield from tm_checks.physical_checks()
+        return
+    if canonical(operator) == CUR:
+        yield from cur_checks.physical_checks()
+        return
+    if canonical(operator) == DIV:
+        yield from div_checks.physical_checks()
+        return
     if canonical(operator) == MAG:
         yield from magnetic_checks()
     elif canonical(operator) == YEE:
@@ -75,6 +102,12 @@ def validate(candidate, operator, backend):
 
 
 def resolve(operator):
+    if canonical(operator) == TM:
+        return tm_checks.cpu_reference
+    if canonical(operator) == CUR:
+        return cur_checks.cpu_reference
+    if canonical(operator) == DIV:
+        return div_checks.cpu_reference
     if canonical(operator) == MAG:
         return lambda arrays, params: magnetic_reference(arrays["e"], arrays["h"], arrays["mu"], params["spacing"], params["dt"])
     if canonical(operator) == YEE:

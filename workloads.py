@@ -4,7 +4,7 @@ import json
 import math
 from pathlib import Path
 import numpy as np
-from emkernels.registry.candidates import OPERATORS, TE, YEE, MAG, canonical
+from emkernels.registry.candidates import OPERATORS, TE, YEE, MAG, DIV, CUR, TM, canonical
 
 
 @dataclass
@@ -39,6 +39,14 @@ DEFAULT_CASES = {
 DTYPES = {TE: ('complex64', 'complex128'), YEE: ('float32', 'float64'), MAG: ('float32', 'float64')}
 
 
+DEFAULT_CASES[DIV] = DEFAULT_CASES[MAG]
+DTYPES[DIV] = DTYPES[MAG]
+DEFAULT_CASES[CUR] = DEFAULT_CASES[MAG]
+DTYPES[CUR] = DTYPES[MAG]
+DEFAULT_CASES[TM] = DEFAULT_CASES[TE]
+DTYPES[TM] = DTYPES[TE]
+
+
 def development_task(operator, backend, overrides=None):
     operator = canonical(operator)
     data = dict(overrides or {})
@@ -46,7 +54,7 @@ def development_task(operator, backend, overrides=None):
         raise ValueError('benchmark task belongs to a different operator')
     data.update(operator=operator, backend=backend)
     data.setdefault('name', operator.split('.')[-1])
-    data.setdefault('seed', 20261219 if operator in (YEE, MAG) else 20261216)
+    data.setdefault('seed', 20261219 if operator in (YEE, MAG, DIV, CUR) else 20261216)
     data.setdefault('dtype', DTYPES.get(operator, ('complex64',))[0])
     if 'cases' not in data:
         if operator not in DEFAULT_CASES:
@@ -129,9 +137,13 @@ def validate_task(s, *, development=False):
         raise ValueError('invalid spacing')
     for step in defaults.get('spacing', []):
         positive(step, 'spacing')
-    if s['operator'] in (YEE, MAG):
+    if s['operator'] == DIV:
+        return
+    if s['operator'] in (YEE, MAG, DIV, CUR):
         positive(defaults['dt'], 'dt')
         return
+    if s['operator'] == TM:
+        positive(defaults['omega'], 'omega')
     positive(defaults['mu'], 'mu')
     if 'omega' in defaults and (type(defaults['omega']) not in (int, float) or
                                 not math.isfinite(defaults['omega']) or defaults['omega'] < 0):
@@ -140,9 +152,11 @@ def validate_task(s, *, development=False):
 
 def parameters(operator):
     operator = canonical(operator)
-    if operator in (YEE, MAG):
+    if operator == DIV:
+        return dict(spacing=[0.7, 1.1, 0.9])
+    if operator in (YEE, MAG, DIV, CUR):
         return dict(spacing=[0.7, 1.1, 0.9], dt=0.04)
-    if operator != TE:
+    if operator not in (TE, TM):
         raise ValueError('unknown operator: ' + operator)
     return dict(spacing=[0.7, 1.3], omega=0.8, mu=1.2)
 
@@ -152,7 +166,7 @@ def make_case(operator, shape, dtype, seed, custom=None):
     p.update(custom or {})
     rng = np.random.default_rng(seed)
     dtype = np.dtype(dtype)
-    if canonical(operator) in (YEE, MAG):
+    if canonical(operator) in (YEE, MAG, DIV, CUR):
         if dtype.name not in DTYPES[YEE] or len(shape) != 3:
             raise ValueError('expected a 3D real workload')
         dims = (3, *shape)
@@ -162,10 +176,14 @@ def make_case(operator, shape, dtype, seed, custom=None):
             value += lo
             return value
         arrays = dict(e=sample(-1, 1), h=sample(-1, 1))
-        if canonical(operator) == MAG:
+        if canonical(operator) == DIV:
+            arrays = dict(h=arrays['h'], mu=sample(1, 4))
+        elif canonical(operator) == MAG:
             arrays['mu'] = sample(1, 4)
         else:
             arrays.update(epsilon=sample(1, 4), sigma=sample(0, 0.5))
+        if canonical(operator) == CUR:
+            arrays['j'] = sample(-1, 1)
         return Case(str(tuple(shape)) + '/' + dtype.name + '/seed=' + str(seed), arrays, p)
     if dtype not in (np.dtype('complex64'), np.dtype('complex128')):
         raise ValueError('expected complex64 or complex128')
@@ -179,6 +197,6 @@ def make_case(operator, shape, dtype, seed, custom=None):
 def validation_cases(operator):
     operator = canonical(operator)
     shapes = ([(1, 1, 1), (1, 2, 3), (3, 1, 5), (5, 7, 1), (17, 19, 23)]
-              if operator in (YEE, MAG) else [(1, 1), (2, 7), (9, 5)])
+              if operator in (YEE, MAG, DIV, CUR) else [(1, 1), (2, 7), (9, 5)])
     return [make_case(operator, shape, dtype, 719 + i)
             for dtype in DTYPES[operator] for i, shape in enumerate(shapes)]
