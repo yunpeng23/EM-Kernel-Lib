@@ -79,3 +79,7 @@ python benchmark/fdfd/bench_scalar_transverse_electric_2d.py --backend cuda
 | `fdtd.fdtd_dft_accumulation_3d` | `acc, sample, phase` | A′=A+sample·exp(−i phase)，单频无归一化，实虚两平面。调用方逐步给出角频率乘时间，累积结果可再次输入。 |
 | `fdfd.fdfd_helmholtz_3d` | `u, epsilon, sigma, spacing, omega, mu` | L(u)=−Δₕu−ω²μεu+iωμσu，周期七点，正时间指数，恒定 μ，实虚两平面。不求逆，不提供吸收边界或向量耦合。 |
 | `fem.fem_tetrahedral_element_matrix` | `grad, volume, coefficient` | Kᵉᵢⱼ=coefficient·volume·∇Nᵢ·∇Nⱼ，输入物理坐标 P1 形函数梯度、正体积及标量系数，输出每元 4×4 刚度。不组装全局矩阵，不含矢量边元。 |
+
+### 运行时约定
+
+这十个入口的注册模块按包和算子名缓存，缓存不保存设备数组。若修改注册文件，请在新进程中加载。显式指定 `implementation="cuda_b256"` 可使用开发版的 CUDA 核和启动形状。优化基准另行冻结，包含原始 Python 调用路径。小网格尤其容易受主机提交延迟影响。

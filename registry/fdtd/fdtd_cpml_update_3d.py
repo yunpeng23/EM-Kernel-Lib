@@ -1,7 +1,7 @@
 from ...ops.fdtd.fdtd_cpml_update_3d import fdtd_cpml_update_3d as call
 
-defaults = {'cuda': 'cuda_b256', 'numpy': 'numpy_roll'}
-blocks = {'cuda_b256': (256, 1, '')}
+defaults = {'cuda': 'cuda_idx14', 'numpy': 'numpy_roll'}
+blocks = {'cuda_b256': (256, 1, ''), 'cuda_idx14': (256, 2, '_idx14')}
 
 
 def implementations(backend):

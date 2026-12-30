@@ -16,8 +16,14 @@ def _kernel(category, name, precision, variant):
         '--std=c++17', '-I' + str(ROOT / 'include'), '-DREAL_TYPE=' + precision))
 
 
-def apply(op, arrays, prefixes, rank, output, params, cpu, backend, implementation):
+@lru_cache(maxsize=32)
+def _registration(op):
+    # Registration is static within a loaded package. Never cache input arrays.
     from ..registry import registration
+    return registration(op)
+
+
+def apply(op, arrays, prefixes, rank, output, params, cpu, backend, implementation):
     first = arrays[0]
     if backend is None:
         backend = 'numpy' if isinstance(first, np.ndarray) else 'cuda'
@@ -56,7 +62,7 @@ def apply(op, arrays, prefixes, rank, output, params, cpu, backend, implementati
             if not np.isfinite(number) or (key in ('spacing', 'omega', 'mu') and number <= 0):
                 raise ValueError('invalid physical parameter')
             scalars.append(number)
-    reg = registration(op)
+    reg = _registration(op)
     if implementation == 'default':
         implementation = reg.defaults[backend]
     if implementation not in reg.implementations(backend):
