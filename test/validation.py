@@ -2,7 +2,7 @@
 import hashlib
 import numpy as np
 from emkernels.test.fdfd.test_scalar_transverse_electric_2d import cpu_reference as te2d
-from emkernels.registry.candidates import TE, YEE, MAG, DIV, CUR, TM, canonical
+from emkernels.registry.candidates import TE, YEE, MAG, DIV, CUR, TM, CURL_F, CURL_B, canonical
 from emkernels.test.fdtd.test_yee_electric_field_update_3d import cpu_reference as yee_reference, physical_checks
 from emkernels.test.fdtd.test_yee_magnetic_field_update_3d import cpu_reference as magnetic_reference, physical_checks as magnetic_checks
 from emkernels.workloads import make_case, validation_cases
@@ -15,6 +15,12 @@ from emkernels.test.fdtd import test_yee_electric_field_update_with_current_3d a
 
 
 from emkernels.test.fdfd import test_scalar_transverse_magnetic_2d as tm_checks
+
+
+from emkernels.test.fdtd import test_yee_curl_forward_3d as curl_f_checks
+
+
+from emkernels.test.fdtd import test_yee_curl_backward_3d as curl_b_checks
 
 
 def fingerprint(arrays, backend):
@@ -36,6 +42,12 @@ def check(candidate, case, backend, expected=None):
             raise ValueError('invalid field or material samples')
     if canonical(backend.operator) == TM:
         if not all(np.isfinite(v).all() for v in case.arrays.values()) or np.min(case.arrays["epsilon"]) <= 0 or np.min(case.arrays["sigma"]) < 0:
+            raise ValueError('invalid field or material samples')
+    if canonical(backend.operator) == CURL_F:
+        if not all(np.isfinite(v).all() for v in case.arrays.values()):
+            raise ValueError('invalid field or material samples')
+    if canonical(backend.operator) == CURL_B:
+        if not all(np.isfinite(v).all() for v in case.arrays.values()):
             raise ValueError('invalid field or material samples')
     arrays = backend.prepare(case.arrays)
     before = fingerprint(arrays, backend)
@@ -66,6 +78,12 @@ def required_physics(operator):
 
 
 def physical_cases(operator):
+    if canonical(operator) == CURL_B:
+        yield from curl_b_checks.physical_checks()
+        return
+    if canonical(operator) == CURL_F:
+        yield from curl_f_checks.physical_checks()
+        return
     if canonical(operator) == TM:
         yield from tm_checks.physical_checks()
         return
@@ -102,6 +120,10 @@ def validate(candidate, operator, backend):
 
 
 def resolve(operator):
+    if canonical(operator) == CURL_B:
+        return curl_b_checks.cpu_reference
+    if canonical(operator) == CURL_F:
+        return curl_f_checks.cpu_reference
     if canonical(operator) == TM:
         return tm_checks.cpu_reference
     if canonical(operator) == CUR:

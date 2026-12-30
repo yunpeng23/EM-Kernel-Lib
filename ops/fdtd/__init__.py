@@ -3,3 +3,5 @@ from .yee_electric_field_update_3d import yee_electric_field_update_3d
 from .yee_magnetic_field_update_3d import yee_magnetic_field_update_3d
 from .yee_magnetic_flux_divergence_3d import yee_magnetic_flux_divergence_3d
 from .yee_electric_field_update_with_current_3d import yee_electric_field_update_with_current_3d
+from .yee_curl_forward_3d import yee_curl_forward_3d
+from .yee_curl_backward_3d import yee_curl_backward_3d

@@ -4,7 +4,7 @@ import json
 import math
 from pathlib import Path
 import numpy as np
-from emkernels.registry.candidates import OPERATORS, TE, YEE, MAG, DIV, CUR, TM, canonical
+from emkernels.registry.candidates import OPERATORS, TE, YEE, MAG, DIV, CUR, TM, CURL_F, CURL_B, canonical
 
 
 @dataclass
@@ -47,6 +47,12 @@ DEFAULT_CASES[TM] = DEFAULT_CASES[TE]
 DTYPES[TM] = DTYPES[TE]
 
 
+DEFAULT_CASES[CURL_F] = DEFAULT_CASES[MAG]
+DTYPES[CURL_F] = DTYPES[MAG]
+DEFAULT_CASES[CURL_B] = DEFAULT_CASES[MAG]
+DTYPES[CURL_B] = DTYPES[MAG]
+
+
 def development_task(operator, backend, overrides=None):
     operator = canonical(operator)
     data = dict(overrides or {})
@@ -54,7 +60,7 @@ def development_task(operator, backend, overrides=None):
         raise ValueError('benchmark task belongs to a different operator')
     data.update(operator=operator, backend=backend)
     data.setdefault('name', operator.split('.')[-1])
-    data.setdefault('seed', 20261219 if operator in (YEE, MAG, DIV, CUR) else 20261216)
+    data.setdefault('seed', 20261219 if operator in (YEE, MAG, DIV, CUR, CURL_F, CURL_B) else 20261216)
     data.setdefault('dtype', DTYPES.get(operator, ('complex64',))[0])
     if 'cases' not in data:
         if operator not in DEFAULT_CASES:
@@ -137,9 +143,9 @@ def validate_task(s, *, development=False):
         raise ValueError('invalid spacing')
     for step in defaults.get('spacing', []):
         positive(step, 'spacing')
-    if s['operator'] == DIV:
+    if s['operator'] in (DIV, CURL_F, CURL_B):
         return
-    if s['operator'] in (YEE, MAG, DIV, CUR):
+    if s['operator'] in (YEE, MAG, DIV, CUR, CURL_F, CURL_B):
         positive(defaults['dt'], 'dt')
         return
     if s['operator'] == TM:
@@ -152,9 +158,9 @@ def validate_task(s, *, development=False):
 
 def parameters(operator):
     operator = canonical(operator)
-    if operator == DIV:
+    if operator in (DIV, CURL_F, CURL_B):
         return dict(spacing=[0.7, 1.1, 0.9])
-    if operator in (YEE, MAG, DIV, CUR):
+    if operator in (YEE, MAG, DIV, CUR, CURL_F, CURL_B):
         return dict(spacing=[0.7, 1.1, 0.9], dt=0.04)
     if operator not in (TE, TM):
         raise ValueError('unknown operator: ' + operator)
@@ -166,7 +172,7 @@ def make_case(operator, shape, dtype, seed, custom=None):
     p.update(custom or {})
     rng = np.random.default_rng(seed)
     dtype = np.dtype(dtype)
-    if canonical(operator) in (YEE, MAG, DIV, CUR):
+    if canonical(operator) in (YEE, MAG, DIV, CUR, CURL_F, CURL_B):
         if dtype.name not in DTYPES[YEE] or len(shape) != 3:
             raise ValueError('expected a 3D real workload')
         dims = (3, *shape)
@@ -176,7 +182,9 @@ def make_case(operator, shape, dtype, seed, custom=None):
             value += lo
             return value
         arrays = dict(e=sample(-1, 1), h=sample(-1, 1))
-        if canonical(operator) == DIV:
+        if canonical(operator) in (CURL_F, CURL_B,):
+            arrays = dict(field=arrays["e"])
+        elif canonical(operator) == DIV:
             arrays = dict(h=arrays['h'], mu=sample(1, 4))
         elif canonical(operator) == MAG:
             arrays['mu'] = sample(1, 4)
@@ -197,6 +205,6 @@ def make_case(operator, shape, dtype, seed, custom=None):
 def validation_cases(operator):
     operator = canonical(operator)
     shapes = ([(1, 1, 1), (1, 2, 3), (3, 1, 5), (5, 7, 1), (17, 19, 23)]
-              if operator in (YEE, MAG, DIV, CUR) else [(1, 1), (2, 7), (9, 5)])
+              if operator in (YEE, MAG, DIV, CUR, CURL_F, CURL_B) else [(1, 1), (2, 7), (9, 5)])
     return [make_case(operator, shape, dtype, 719 + i)
             for dtype in DTYPES[operator] for i, shape in enumerate(shapes)]

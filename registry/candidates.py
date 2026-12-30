@@ -8,6 +8,8 @@ YEE = 'fdtd.yee_electric_field_update_3d'
 DIV = 'fdtd.yee_magnetic_flux_divergence_3d'
 CUR = 'fdtd.yee_electric_field_update_with_current_3d'
 TM = 'fdfd.scalar_transverse_magnetic_2d'
+CURL_F = 'fdtd.yee_curl_forward_3d'
+CURL_B = 'fdtd.yee_curl_backward_3d'
 MAG = 'fdtd.yee_magnetic_field_update_3d'
 
 

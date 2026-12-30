@@ -12,7 +12,7 @@ python -m unittest emkernels.test.fdtd.test_yee_electric_field_update_3d
 
 NumPy 可运行 CPU 版本。使用 NVIDIA GPU 时安装与 CUDA 版本匹配的 CuPy，例如 CUDA 12 环境可用 `python -m pip install '.[cuda12]'`。
 
-已注册周期三维 Yee 电场、磁场、含外加电流的电场更新、磁通密度散度，以及二维标量横电和横磁算子。通过 list_operators() 查询完整名称。
+已注册周期三维 Yee 电场、磁场、含外加电流的电场更新、磁通密度散度、前向和后向旋度，以及二维标量横电和横磁算子。通过 list_operators() 查询完整名称。
 
 | 框架根目录下的路径 | 职责 |
 | --- | --- |
@@ -56,3 +56,7 @@ python benchmark/fdfd/bench_scalar_transverse_electric_2d.py --backend cuda
 独立运行输出每次调用的中位耗时（微秒），包括分配和调用，不计输入传输、参考验证和首次编译。作为 Agent 子模块时，入口复用工作区的计时、验证和归档工具。CUDA 不可用时直接报错。
 
 三维 Yee 电场更新默认 CUDA 实现为 `cuda_opt20`，采用 32×4 线程块及每线程计算三个电场分量。显式坐标覆盖三轴周期前驱，超出二维/三维 grid 限制时使用线性三分量融合。可通过 `implementation="cuda_b256"` 显式选择首版实现。NumPy 接口与物理契约保持一致。
+
+## 周期 FDTD 示例
+
+从库根目录执行 `python -m examples.yee_loop`，需要 NumPy、CuPy 和 CUDA。32 步点电流激励穿过介质界面，每步用独立旋度复核场更新和磁通散度，最后对比 CPU 与 GPU 探针。示例含同步检查，不用于性能测量。
