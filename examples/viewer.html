@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>电磁场回放 · EM-Kernel-Lib</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a111d;color:#e6f1fa;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1260px;margin:auto;padding:28px 4vw}header,.bar,.row,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row{justify-content:space-between}h1{font-size:28px;margin:4px 0 12px;letter-spacing:1px}h2{margin:0;font-size:17px}
+small,footer,p{color:#a5b8cc;font-size:13px}p{margin:8px 0}b,.brand{color:#5ee6d0}.brand{font:bold 12px monospace;letter-spacing:2px}
+button,select{background:#19273c;color:#dce9fa;border:1px solid #31435e;padding:8px 14px;border-radius:8px;cursor:pointer;font:inherit}
+button:hover,select:hover{border-color:#5ee6d0}button[aria-pressed=true],#play{background:#5ee6d0;color:#08141d;font-weight:700}
+input{accent-color:#5ee6d0}#time{flex:1;min-width:90px}.bar{margin:16px 0}.panel{border:1px solid #27384e;background:#101c2c;border-radius:14px;padding:16px;min-width:0}
+.grid{display:grid;grid-template-columns:1.65fr 1fr;gap:14px}aside{display:grid;gap:14px;grid-template-rows:1fr 1fr;min-width:0}
+canvas{display:block;width:100%;height:162px;touch-action:manipulation}#map{height:392px;cursor:crosshair}#probe{cursor:pointer}
+output,.value{font:14px ui-monospace,monospace;color:#7eeee0}#scale{background:linear-gradient(90deg,#4098ff,#0c1828,#ff8754);height:8px;flex:1}
+#slice{max-width:130px}footer{margin-top:16px}#sliceBar[hidden]{display:none}
+@media(max-width:820px){.grid{grid-template-columns:1fr}main{padding:16px}#map{height:320px}button,select{padding:7px 10px}#time{order:9;flex-basis:100%}}
+</style>
+<main>
+<header><div><span class="brand">EM-KERNEL-LIB　 /　 FDTD</span><h1>电磁场回放</h1></div>
+<div><b id="device"></b><br><small id="check"></small></div></header>
+<nav><button id="line">脉冲传播 · CPML</button><button id="vol">三维 Yee · 介质界面</button></nav>
+<div class="bar">
+<button id="play">播放</button><button id="prev" aria-label="上一步">◀</button><button id="next" aria-label="下一步">▶</button>
+<input id="time" type="range" min="1" aria-label="时间步"><output id="stamp"></output>
+<select id="speed" aria-label="回放速度"><option value="4">4 步/秒</option><option value="10" selected>10 步/秒</option><option value="20">20 步/秒</option></select>
+<label><input type="checkbox" id="repeat" checked> 循环</label>
+</div>
+<div class="grid">
+<section class="panel">
+<div class="row"><h2 id="title"></h2><span class="value" id="field"></span></div>
+<div id="sliceBar" class="bar" hidden><select id="plane" aria-label="切面"><option>XY</option><option>XZ</option><option>YZ</option></select>
+<input type="range" id="slice" min="0" aria-label="切片编号"><output id="offset"></output>
+<label><input type="checkbox" id="contrast" checked> 增强弱场</label></div>
+<canvas id="map" aria-label="电场分布"></canvas>
+<div class="row"><small id="low"></small><div id="scale"></div><small id="high"></small></div>
+<p id="hint"></p><small id="note"></small>
+</section>
+<aside>
+<section class="panel"><div class="row"><h2>探针波形</h2><output id="point"></output></div>
+<canvas id="probe" aria-label="探针时间序列"></canvas><small>横轴为时间步，点击曲线跳转。亮线为已播放部分。</small></section>
+<section class="panel"><div class="row"><h2 id="detail"></h2><output id="metric"></output></div>
+<canvas id="extra" aria-label="诊断曲线"></canvas><small id="caption"></small></section>
+</aside></div>
+<footer>归一化单位 · FP64 · 逐步保存更新后的电场 · 位置使用从 0 开始的网格索引。播放速度与仿真步长相互独立。</footer>
+</main>
+<script>
+'use strict';
+const D=/*FIELDS*/;
+const $=id=>document.getElementById(id),fmt=x=>x.toExponential(3);
+$('device').textContent=D.device;
+$('check').textContent=D.verified?'已逐帧核对 NumPy 与 CUDA 数据':'仅 NumPy 计算';
+let volume=false,t=0,playing=false,last=0,z=40,pos=[11,9,11],bounds,trace,peak;
+const limit=()=>volume?D.volume.length:D.line.length;
+const axes=()=>[[0,1,2],[0,2,1],[1,2,0]][$('plane').selectedIndex];
+const size=[17,19,23],step=[1,.9,1.1],source=[8,9,11];
+const maxabs=a=>a.reduce((m,x)=>Math.max(m,Math.abs(x)),0);
+const peaks=[maxabs(D.line.flat()),maxabs(D.volume.flat(3))];
+const spatial=D.volume.map(v=>maxabs(v.flat(2)));
+function canvas(id){
+ const el=$(id),w=el.clientWidth,h=el.clientHeight,r=devicePixelRatio||1;
+ el.width=Math.round(w*r);el.height=Math.round(h*r);
+ const c=el.getContext('2d');c.scale(r,r);c.font='12px monospace';c.textBaseline='middle';
+ return {c,w,h};
+}
+function segment(c,x,y,u,v,color){
+ c.strokeStyle=color;c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke();
+}
+function label(c,text,x,y,color='#9fb6d0',align='center'){
+ c.fillStyle=color;c.textAlign=align;c.fillText(text,x,y);
+}
+function color(value){
+ let p=Math.min(1,Math.abs(value)/peak);
+ if(volume&&$('contrast').checked)p=Math.asinh(150*p)/Math.asinh(150);
+ let rgb=value<0?[64,152,255]:[255,135,84];
+ return 'rgb('+rgb.map((v,i)=>Math.round([12,24,40][i]*(1-p)+v*p)).join(',')+')';
+}
+function chart(id,data,mark,start=1,stride=1){
+ const {c,w,h}=canvas(id),L=54,R=w-15,T=19,B=h-26;
+ const m=maxabs(data)||1,lo=Math.min(...data)<0?-m:0;
+ const x=i=>L+(R-L)*i/(data.length-1),y=v=>B-(v-lo)/(m-lo)*(B-T);
+ for(let j=0;j<=4;j++){
+  let v=lo+j*(m-lo)/4;segment(c,L,y(v),R,y(v),'#27394e');
+  if(j%2===0)label(c,v.toPrecision(2),L-6,y(v),undefined,'right');
+  let i=Math.round(j*(data.length-1)/4);label(c,start+i*stride,x(i),B+15);
+ }
+ c.lineWidth=2;
+ for(let i=1;i<data.length;i++)segment(c,x(i-1),y(data[i-1]),x(i),y(data[i]),i<=mark||id==='extra'&&!volume?'#58e2c9':'#57728d');
+ c.lineWidth=1;segment(c,x(mark),T,x(mark),B,'#fbc578');
+ c.fillStyle='#ffcf8d';c.beginPath();c.arc(x(mark),y(data[mark]),4,0,7);c.fill();
+}
+function pulse(){
+ const {w,h,c}=canvas('map'),L=35,T=128,W=w-L-16,H=h-T-32;
+ const dx=W/65,dy=H/D.line.length;
+ bounds={L,T,dx,dy,n:65,m:D.line.length};
+ for(let i=0;i<D.line.length;i++)for(let j=0;j<65;j++){
+  c.fillStyle=color(D.line[i][j]);c.fillRect(L+j*dx,T+i*dy,dx+.6,dy+.6);
+ }
+ for(let j of [8,57])segment(c,L+j*dx,T,L+j*dx,T+H,'#8a9dba');
+ for(let j of [0,16,32,48,64])label(c,j,L+(j+.5)*dx,T+H+16);
+ for(let j of [1,24,48,72,96])label(c,j,L-7,T+(j-.5)*dy,undefined,'right');
+ const x=L+(z+.5)*dx,y=T+(t+.5)*dy;
+ segment(c,x,T,x,T+H,'#5ee6d0');segment(c,L,y,L+W,y,'white');
+ // Current spatial profile shares the z coordinates and fixed amplitude scale.
+ for(let j of [0,57]){
+  c.fillStyle='#20354a';c.fillRect(L+j*dx,10,8*dx,84);
+ }
+ segment(c,L,52,L+W,52,'#4b647e');
+ segment(c,x,10,x,94,'#5ee6d0');
+ const field=D.line[t];
+ for(let j=1;j<65;j++){
+  const X=L+(j+.5)*dx;
+  c.lineWidth=2;
+  segment(c,X-dx,52-40*field[j-1]/peak,X,52-40*field[j]/peak,field[j]<0?'#69afff':'#ff9965');
+ }
+ label(c,'Ex',L-15,52);
+ label(c,'源 z=32',L+W/2,T-12,'#ffbc80');
+ label(c,'CPML',L+4*dx,T-12);label(c,'CPML',L+61*dx,T-12);
+ const mag=D.spectrum[t][0].map((a,i)=>Math.hypot(a,D.spectrum[t][1][i]));
+ chart('extra',mag,z/2,0,2);
+ $('metric').textContent=fmt(mag[z/2]);$('point').textContent='z = '+z;
+ trace=D.line.map(v=>v[z]);
+}
+function slice(){
+ const {c,w,h}=canvas('map'),[a,b,k]=axes(),n=size[a],m=size[b];
+ const scale=Math.min((w-46)/(n*step[a]),(h-44)/(m*step[b]));
+ const dx=scale*step[a],dy=scale*step[b],L=(w-n*dx)/2,T=(h-m*dy)/2;
+ bounds={dx,dy,L,T,n,m};
+ const x=i=>L+(i+.5)*dx,y=j=>T+(m-j-.5)*dy;
+ for(let i=0;i<n;i++)for(let j=0;j<m;j++){
+  let p=pos.slice();p[a]=i;p[b]=j;
+  c.fillStyle=color(D.volume[t][p[0]][p[1]][p[2]]);
+  c.fillRect(L+i*dx,T+(m-1-j)*dy,dx+.5,dy+.5);
+ }
+ if(a===0){c.setLineDash([4,4]);segment(c,L+10*dx,T,L+10*dx,T+m*dy,'white');c.setLineDash([])}
+ if(source[k]===pos[k])label(c,'✚',x(source[a]),y(source[b]),'#ffdb8d');
+ c.strokeStyle='#5ee6d0';c.lineWidth=2;c.beginPath();c.arc(x(pos[a]),y(pos[b]),6,0,7);c.stroke();
+ for(let i of [0,n-1])label(c,i,x(i),T+m*dy+13);
+ for(let j of [0,m-1])label(c,j,L-12,y(j));
+ label(c,'xyz'[a],w/2,T+m*dy+13);label(c,'xyz'[b],L-12,h/2);
+ $('offset').textContent='xyz'[k]+' = '+pos[k];$('point').textContent=pos.join(' / ');
+ $('metric').textContent=fmt(spatial[t]);chart('extra',spatial,t);
+ trace=D.volume.map(v=>v[pos[0]][pos[1]][pos[2]]);
+}
+function draw(){
+ peak=peaks[+volume];$('time').value=t+1;
+ $('stamp').textContent=(t+1)+' / '+limit()+' · t = '+((t+1)*(volume ? .3 : .5)).toFixed(1);
+ $('low').textContent='−'+fmt(peak);$('high').textContent='+'+fmt(peak);
+ if(volume)slice();else pulse();
+ $('field').textContent=(volume?'Ez ':'Ex ')+fmt(trace[t]);chart('probe',trace,t);
+}
+function switchPlane(){
+ const k=axes()[2];$('slice').max=size[k]-1;$('slice').value=pos[k];draw();
+}
+function mode(v){
+ volume=v;t=v?20:30;$('sliceBar').hidden=!v;$('time').max=limit();
+ $('line').setAttribute('aria-pressed',!v);$('vol').setAttribute('aria-pressed',v);
+ $('title').textContent=v?'Ez · 空间切片':'Ex · 时空分布';
+ $('hint').textContent=v?'点击切片移动探针。金色十字标出源，绿圈为探针，虚线为介质界面。':'上图为当前步的空间波形。下图横轴 z，时间步向下。点击选取时间和最近的偶数探针，白线为当前步。';
+ $('note').textContent=v?'17 × 19 × 23 · 周期边界 · x ≥ 10 时 ε = 2，其余 ε = 1。增强模式采用反双曲正弦色标。':'65 个网格点 · 两端 CPML · 色标以全程最大绝对值为限，蓝负橙正。';
+ $('detail').textContent=v?'全域 |Ez| 峰值':'单频 DFT 幅值';
+ $('caption').textContent=v?'每步遍历所有网格点，切换切面不影响全域峰值。':'横轴 z，每步相位增量 0.17 rad。显示截至当前步的未归一化累积幅值。';
+ switchPlane();
+}
+function pause(){playing=false;$('play').textContent='播放'}
+function seek(i){pause();t=Math.min(limit()-1,Math.max(0,i));draw()}
+$('play').onclick=()=>{if(playing)return pause();if(t===limit()-1)t=0;playing=true;last=performance.now();$('play').textContent='暂停';draw()};
+$('prev').onclick=()=>seek(t-1);$('next').onclick=()=>seek(t+1);
+$('line').onclick=()=>mode(false);$('vol').onclick=()=>mode(true);
+$('time').oninput=()=>seek(+$('time').value-1);
+$('plane').onchange=switchPlane;$('contrast').onchange=draw;
+$('slice').oninput=()=>{pos[axes()[2]]=+$('slice').value;draw()};
+$('map').onclick=e=>{
+ const {L,T,dx,dy,n,m}=bounds,i=Math.floor((e.offsetX-L)/dx),j=Math.floor((e.offsetY-T)/dy);
+ if(i<0||i>=n||j<0||j>=m)return;
+ if(volume){let [a,b]=axes();pos[a]=i;pos[b]=m-1-j;draw()}
+ else{z=2*Math.round(i/2);seek(j)}
+};
+$('probe').onclick=e=>seek(Math.round((e.offsetX-54)/($('probe').clientWidth-69)*(limit()-1)));
+function tick(now){
+ if(playing&&now-last>=1000/+$('speed').value){
+  last=now;
+  if(t===limit()-1&&!$('repeat').checked)pause();
+  else{t=(t+1)%limit();draw()}
+ }
+ requestAnimationFrame(tick);
+}
+window.onresize=draw;mode(false);requestAnimationFrame(tick);
+</script>
+</html>

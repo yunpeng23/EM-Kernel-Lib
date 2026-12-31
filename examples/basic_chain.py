@@ -4,7 +4,7 @@ import numpy as np
 from emkernels.registry import get_operator
 
 
-def run(backend):
+def run(backend, *, observe=None):
     if backend == 'cuda':
         import cupy as xp
     elif backend == 'numpy':
@@ -49,6 +49,8 @@ def run(backend):
         receivers = probe(en)
         spectrum = dft(spectrum, receivers, phase * step)
         samples.append(receivers[0, 0, 20])
+        if observe is not None:
+            observe(en[0, 0], spectrum[:, 0, 0])
         h_mid = (hn + h) / 2
         previous, h, e = e, hn, en
 

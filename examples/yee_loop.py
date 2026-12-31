@@ -4,7 +4,7 @@ import numpy as np
 from emkernels.registry import get_operator
 
 
-def run(backend, steps=32):
+def run(backend, steps=32, *, observe=None):
     if backend == 'cuda':
         import cupy as xp
     elif backend == 'numpy':
@@ -36,6 +36,8 @@ def run(backend, steps=32):
         xp.testing.assert_allclose(divergence(hn, mu, spacing), 0., atol=1e-12)
         h, e = hn, en
         trace[step] = e[2, 11, 9, 11]
+        if observe is not None:
+            observe(e[2])
     return trace.get() if backend == 'cuda' else trace
 
 

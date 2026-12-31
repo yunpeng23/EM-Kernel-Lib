@@ -83,3 +83,15 @@ python benchmark/fdfd/bench_scalar_transverse_electric_2d.py --backend cuda
 ### 运行时约定
 
 这十个入口的注册模块按包和算子名缓存，缓存不保存设备数组。若修改注册文件，请在新进程中加载。显式指定 `implementation="cuda_b256"` 可使用开发版的 CUDA 核和启动形状。优化基准另行冻结，包含原始 Python 调用路径。小网格尤其容易受主机提交延迟影响。
+
+## 离线交互回放
+
+从源码库根目录生成一个新文件。默认用 CUDA 推进，并逐帧核对 NumPy 数据。仅使用 CPU 时显式加 `--backend numpy`。为防止丢失旧结果，输出路径必须尚不存在。
+
+```bash
+python -m examples.visualize --output ~/em-fields.html
+```
+
+浏览器直接打开 HTML，无需启动服务器。脉冲页上图显示当前 Ex 剖面，下图按时间向下排列。点击时空图选时间和最近的偶数 z 接收点，右侧显示波形及当前单频 DFT 累积幅值。三维页保存全部 Ez 网格点，切换 XY、XZ、YZ 面后点击切片选择探针。色标按各自全程峰值固定，关闭弱场增强后为线性映射。
+
+帧号从 1 开始，显示更新后的电场。单频相位沿用 basic_chain 的零基步号。数据为归一化单位，采集会触发设备到主机传输，不用于性能测试。
