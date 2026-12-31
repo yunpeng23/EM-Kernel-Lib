@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>电磁仿真实验台 · EM-Kernel-Lib</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a111d;color:#e6f1fa;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1260px;margin:auto;padding:28px 4vw}header,.bar,.row,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row{justify-content:space-between}h1{font-size:28px;margin:4px 0 12px;letter-spacing:1px}h2{margin:0;font-size:17px}
+small,footer,p{color:#a5b8cc;font-size:13px}p{margin:8px 0}b,.brand{color:#5ee6d0}.brand{font:bold 12px monospace;letter-spacing:2px}
+button,select{background:#19273c;color:#dce9fa;border:1px solid #31435e;padding:8px 14px;border-radius:8px;cursor:pointer;font:inherit}
+button:hover,select:hover{border-color:#5ee6d0}button[aria-pressed=true],#play{background:#5ee6d0;color:#08141d;font-weight:700}
+input{accent-color:#5ee6d0}#time{flex:1;min-width:90px}.bar{margin:16px 0}.panel{border:1px solid #27384e;background:#101c2c;border-radius:14px;padding:16px;min-width:0}
+.grid{display:grid;grid-template-columns:1.65fr 1fr;gap:14px}aside{display:grid;gap:14px;grid-template-rows:1fr 1fr;min-width:0}
+canvas{display:block;width:100%;height:162px;touch-action:manipulation}#map{height:392px;cursor:crosshair}#probe{cursor:pointer}
+output,.value{font:14px ui-monospace,monospace;color:#7eeee0}#scale{background:linear-gradient(90deg,#4098ff,#0c1828,#ff8754);height:8px;flex:1}
+#slice{max-width:130px}footer{margin-top:16px}#sliceBar[hidden]{display:none}
+@media(max-width:820px){.grid{grid-template-columns:1fr}main{padding:16px}#map{height:320px}button,select{padding:7px 10px}#time{order:9;flex-basis:100%}}
+[hidden]{display:none!important}
+button:disabled{opacity:.5;cursor:default}
+#probe{cursor:default}
+#map{height:354px}
+#status{color:#ffc37d}
+#controls{display:flex;gap:20px;flex-wrap:wrap}
+label{display:flex;align-items:center;gap:6px}
+input[type=range]{width:108px}
+#stamp{margin-left:auto}
+#stage{margin-bottom:14px}
+#kick{color:#ffc37d}
+</style>
+<main>
+<header><div><span class="brand">EM-KERNEL-LIB　/　FDTD　·　LIVE</span><h1>电磁仿真实验台</h1></div>
+<div><b id="device">正在连接本机求解器</b><br><span id="status" role="status"></span></div></header>
+<nav><button id="line">脉冲传播 · CPML</button><button id="vol">三维 Yee · 介质界面</button></nav>
+<div class="bar">
+<button id="play">开始计算</button><button id="one">单步</button><button id="kick">追加脉冲</button>
+<button id="reset">重置</button>
+<select id="speed" aria-label="计算速率上限"><option value="5">5 步/秒</option><option value="15" selected>15 步/秒</option><option value="30">30 步/秒</option></select>
+<output id="stamp"></output></div>
+<section class="panel" id="stage"><div id="controls">
+<label>源幅值<input id="gain" type="range" min="0" max="5" step=".1" value="1"><output></output></label>
+<label>源位置 z<input id="position" type="range" min="8" max="56" value="32"><output></output></label>
+<label>吸收强度<input id="absorption" type="range" min="0" max="3" step=".1" value="1"><output></output></label>
+<label hidden>右侧介电常数<input id="dielectric" type="range" min="1" max="8" step=".1" value="2"><output></output></label>
+</div><small>松开参数滑块将清零场并重新初始化。追加脉冲会在下一步施加一次当前幅值的激励。</small></section>
+<div class="grid"><section class="panel">
+<div class="row"><h2 id="title"></h2><output id="value"></output></div>
+<div class="bar" id="sliceBar" hidden><select id="plane" aria-label="切面"><option>XY</option><option>XZ</option><option>YZ</option></select>
+<input type="range" min="0" id="slice" aria-label="切片"><output id="offset"></output></div>
+<canvas id="map"></canvas>
+<div class="row"><small id="low"></small><div id="scale"></div><small id="high"></small></div>
+<p id="hint"></p></section>
+<aside><section class="panel"><div class="row"><h2>探针波形</h2><output id="xyz"></output></div>
+<canvas id="probe"></canvas><small>横轴为时间步，显示最近 192 步。</small></section>
+<section class="panel"><div class="row"><h2 id="detail"></h2><output id="metric"></output></div>
+<canvas id="extra"></canvas><small id="caption"></small></section></aside></div>
+<footer id="ops"></footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), fmt=v=>v.toExponential(3);
+const dims=[17,19,23], spacing=[1,.9,1.1], src=[8,9,11], pos=[11,9,11];
+const axes=()=>[[0,1,2],[0,2,1],[1,2,0]][$('plane').selectedIndex];
+const index=p=>(p[0]*19+p[1])*23+p[2];
+let volume=false,z=40,frames=[],step=0,session,scale=0,playing=false,busy=false;
+let timer,revision=0,pending=false,bounds;
+const current=()=>frames[frames.length-1];
+const say=text=>$('status').textContent=text;
+function canvas(id){
+ const el=$(id),w=el.clientWidth,h=el.clientHeight,r=devicePixelRatio||1;
+ el.width=Math.round(w*r);el.height=Math.round(h*r);
+ const c=el.getContext('2d');c.scale(r,r);c.font='12px monospace';c.textBaseline='middle';
+ return {c,w,h};
+}
+function line(c,x,y,u,v,color){
+ c.strokeStyle=color;c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke();
+}
+function label(c,text,x,y,align='center'){
+ c.fillStyle='#adbed0';c.textAlign=align;c.fillText(text,x,y);
+}
+function color(v){
+ let p=Math.abs(v)/(scale||1);
+ if(volume)p=Math.asinh(150*p)/Math.asinh(150);
+ const rgb=v<0?[64,152,255]:[255,135,84];
+ return 'rgb('+rgb.map((v,i)=>Math.round([12,24,40][i]*(1-p)+v*p)).join(',')+')';
+}
+function chart(id,a,start,stride,mark){
+ const {c,w,h}=canvas(id),l=66,r=w-20,b=h-22;
+ const max=Math.max(...a.map(Math.abs))||1,min=Math.min(...a)<0?-max:0;
+ const x=i=>l+(r-l)*i/Math.max(1,a.length-1),y=v=>b-(v-min)/(max-min)*(b-16);
+ for(let v of [min,(max+min)/2,max]){
+  line(c,l,y(v),r,y(v),'#2c405a');label(c,v.toPrecision(2),l-6,y(v),'right');
+ }
+ const n=a.length-1;
+ for(let i of new Set([0,Math.floor(n/2),n]))label(c,start+stride*i,x(i),b+13);
+ c.lineWidth=2;
+ for(let i=1;i<=n;i++)line(c,x(i-1),y(a[i-1]),x(i),y(a[i]),'#5ee6d0');
+ c.fillStyle='#ffcb86';c.beginPath();c.arc(x(mark),y(a[mark]),4,0,7);c.fill();
+}
+function pulse(c,w,h){
+ const L=36,W=w-54,T=132,H=h-T-22,dx=W/65,x=i=>L+(i+.5)*dx;
+ bounds={L,dx};
+ for(let i of [0,57]){c.fillStyle='#21334b';c.fillRect(L+i*dx,10,8*dx,90)}
+ line(c,L,55,L+W,55,'#4f6481');
+ const e=current().v;
+ for(let i=1;i<65;i++){
+  c.lineWidth=2;line(c,x(i-1),55-42*e[i-1]/(scale||1),x(i),55-42*e[i]/(scale||1),e[i]<0?'#65aeff':'#ff9a66');
+ }
+ c.lineWidth=1;label(c,'Ex',15,55);
+ label(c,'源',x(+$('position').value),115);
+ for(let i of [4,60])label(c,'CPML',x(i),115);
+ const dy=H/192;
+ frames.forEach((f,j)=>{
+  for(let i=0;i<65;i++){c.fillStyle=color(f.v[i]);c.fillRect(L+i*dx,T+j*dy,dx+.5,dy+.6)}
+ });
+ line(c,x(z),10,x(z),T+H,'#5ee6d0');
+ for(let i of [0,16,32,48,64])label(c,i,x(i),T+H+12);
+ label(c,step+1-frames.length,L-5,T+5,'right');
+ if(frames.length>22)label(c,step,L-5,T+dy*frames.length-5,'right');
+ const amp=Array.from({length:33},(_,i)=>Math.hypot(e[65+i],e[98+i]));
+ chart('extra',amp,0,2,z/2);$('metric').textContent=fmt(amp[z/2]);$('xyz').textContent='z = '+z;
+}
+function slice(c,w,h){
+ const [a,b,k]=axes(),n=dims[a],m=dims[b];
+ const ratio=Math.min((w-48)/(n*spacing[a]),(h-48)/(m*spacing[b]));
+ const dx=ratio*spacing[a],dy=ratio*spacing[b],L=(w-dx*n)/2,T=(h-m*dy)/2;
+ bounds={L,T,n,m,dx,dy};
+ const x=i=>L+(i+.5)*dx,y=j=>T+(m-.5-j)*dy;
+ for(let i=0;i<n;i++)for(let j=0;j<m;j++){
+  let p=pos.slice();p[a]=i;p[b]=j;c.fillStyle=color(current().v[index(p)]);
+  c.fillRect(L+i*dx,T+(m-j-1)*dy,dx+.6,dy+.6);
+ }
+ if(a===0){c.setLineDash([4,4]);line(c,L+10*dx,T,L+10*dx,T+m*dy,'white');c.setLineDash([])}
+ if(src[k]===pos[k])label(c,'✚',x(src[a]),y(src[b]));
+ c.strokeStyle='#5ee6d0';c.lineWidth=2;c.beginPath();c.arc(x(pos[a]),y(pos[b]),6,0,7);c.stroke();
+ label(c,'xyz'[a],w/2,T+m*dy+13);label(c,'xyz'[b],L-12,h/2);
+ for(let i of [0,n-1])label(c,i,x(i),T+m*dy+13);
+ for(let i of [0,m-1])label(c,i,L-12,y(i));
+ $('xyz').textContent=pos.join(' / ');$('offset').textContent='xyz'[k]+' = '+pos[k];
+ chart('extra',frames.map(f=>f.max),step+1-frames.length,1,frames.length-1);
+ $('metric').textContent=fmt(current().max);
+}
+function draw(){
+ const {c,w,h}=canvas('map');
+ (volume?slice:pulse)(c,w,h);
+ $('stamp').textContent='第 '+step+' 步 · t = '+(step*(volume ? .3 : .5)).toFixed(1);
+ $('low').textContent='−'+fmt(scale);$('high').textContent='+'+fmt(scale);
+ const a=frames.map(f=>f.v[volume?index(pos):z]);
+ $('value').textContent=(volume?'Ez ':'Ex ')+fmt(a[a.length-1]);
+ chart('probe',a,step+1-a.length,1,a.length-1);
+}
+async function api(route,data){
+ const response=await fetch(route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+ if(!response.ok)throw Error(await response.text());
+ return response;
+}
+function pause(){
+ playing=false;clearTimeout(timer);$('play').textContent='开始计算';say('已暂停');
+}
+function enable(ready){
+ $('play').disabled=!ready;
+ $('one').disabled=!ready||busy||playing;
+ $('kick').disabled=!ready||step===0||pending||+$('gain').value===0;
+}
+function fail(e){
+ pause();session=null;enable(false);say('计算中止 · '+e.message+' · 请重置');
+}
+async function advance(){
+ if(!session||busy)return;
+ const generation=revision,started=performance.now(),impulse=pending?+$('gain').value:0;
+ pending=false;busy=true;enable(true);say('正在计算');
+ try{
+  const response=await api('/step',{session,step,impulse});
+  const v=new Float64Array(await response.arrayBuffer());
+  if(generation!==revision)return;
+  const max=Math.max(...v.subarray(0,volume?v.length:65).map(Math.abs));
+  scale=Math.max(max,scale);frames.push({v,max});if(frames.length>192)frames.shift();
+  step++;draw();busy=false;enable(true);
+  say(pending?'脉冲已排队':playing?'求解中':'已暂停');
+  if(playing)timer=setTimeout(advance,Math.max(0,1000/+$('speed').value-(performance.now()-started)));
+ }catch(e){if(generation===revision)fail(e)}
+}
+let resetChain=Promise.resolve();
+function reset(){
+ const generation=++revision;
+ pause();session=null;pending=false;busy=false;step=0;scale=0;enable(false);
+ frames=[{v:new Float64Array(volume?7429:131),max:0}];draw();say('正在初始化');
+ const data={mode:volume?'volume':'line'};
+ for(let el of document.querySelectorAll('#controls input'))data[el.id]=+el.value;
+ resetChain=resetChain.then(async()=>{
+  if(generation!==revision)return;
+  const info=await (await api('/reset',data)).json();
+  if(generation!==revision)return;
+  session=info.id;$('device').textContent=info.device;enable(true);say('已就绪 · 初始场为零');
+ }).catch(e=>{if(generation===revision)fail(e)});
+}
+function plane(){
+ const k=axes()[2];$('slice').max=dims[k]-1;$('slice').value=pos[k];
+}
+function mode(v){
+ volume=v;$('line').setAttribute('aria-pressed',!v);$('vol').setAttribute('aria-pressed',v);
+ $('position').parentNode.hidden=v;$('absorption').parentNode.hidden=v;
+ $('dielectric').parentNode.hidden=!v;$('sliceBar').hidden=!v;
+ $('title').textContent=v?'Ez · 空间切片':'Ex · 空间波形与时空图';
+ $('hint').textContent=v?'点击移动探针。十字为激励源，虚线为介质界面。色标随历史峰值更新，弱场已增强。':'横轴为 z，时间向下。点击选择最近的偶数探针。色标按历史峰值缩放。';
+ $('detail').textContent=v?'全域 |Ez| 峰值':'单频 DFT 幅值';
+ $('caption').textContent=v?'每步检查旋度更新和磁通散度。':'横轴为 z，相位增量 0.17 rad/步。';
+ $('ops').textContent=v?'17 × 19 × 23　·　周期边界　·　磁场更新 → 含电流电场更新 → 旋度与散度检查':'2 × 3 × 65　·　纵向传播　·　梯度 → CPML 导数修正 → 软源注入 → 采样 → DFT';
+ plane();reset();
+}
+$('play').onclick=()=>{if(playing){pause();enable(true)}else{playing=true;$('play').textContent='暂停';advance()}};
+$('one').onclick=advance;
+$('kick').onclick=()=>{pending=true;enable(true);if(!playing&&!busy)advance();else say('脉冲已排队')};
+$('reset').onclick=reset;$('line').onclick=()=>mode(false);$('vol').onclick=()=>mode(true);
+$('plane').onchange=()=>{plane();draw()};
+$('slice').oninput=()=>{pos[axes()[2]]=+$('slice').value;draw()};
+$('map').onclick=e=>{
+ const {L,T,n,m,dx,dy}=bounds,i=Math.floor((e.offsetX-L)/dx);
+ if(!volume){if(i>=0&&i<65)z=2*Math.round(i/2)}
+ else{
+  const j=Math.floor((e.offsetY-T)/dy);if(i<0||i>=n||j<0||j>=m)return;
+  const [a,b]=axes();pos[a]=i;pos[b]=m-1-j;
+ }
+ draw();
+};
+for(let el of document.querySelectorAll('#controls input')){
+ el.oninput=()=>el.nextElementSibling.textContent=el.value;
+ el.oninput();el.onchange=reset;
+}
+window.onresize=draw;mode(false);
+</script></html>
