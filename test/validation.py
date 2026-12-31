@@ -49,6 +49,14 @@ def check(candidate, case, backend, expected=None):
     if canonical(backend.operator) == CURL_B:
         if not all(np.isfinite(v).all() for v in case.arrays.values()):
             raise ValueError('invalid field or material samples')
+    if backend.operator in BASIC and 'psi_' in ' '.join(case.arrays):
+        for key, val in case.arrays.items():
+            if (not np.isfinite(val).all()
+                    or key in ('epsilon', 'mu') and val.min() <= 0
+                    or key == 'sigma' and val.min() < 0
+                    or key.startswith('kappa_') and val.min() < 1
+                    or key.startswith('b_') and (val.min() < 0 or val.max() > 1)):
+                raise ValueError('invalid CPML input: ' + key)
     arrays = backend.prepare(case.arrays)
     before = fingerprint(arrays, backend)
     if expected is None:

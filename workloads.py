@@ -54,6 +54,8 @@ DTYPES[CURL_B] = DTYPES[MAG]
 
 
 BASIC = {
+    'fdtd.yee_cpml_magnetic_update_3d': ({'h': (3,), 'e': (3,), 'psi_h': (6,), 'mu': (3,), 'a_h': (6,), 'b_h': (6,), 'kappa_h': (6,)}, 3, {'spacing': [0.7, 1.1, 0.9], 'dt': 0.04}),
+    'fdtd.yee_cpml_electric_update_3d': ({'e': (3,), 'h': (3,), 'psi_e': (6,), 'epsilon': (3,), 'sigma': (3,), 'a_e': (6,), 'b_e': (6,), 'kappa_e': (6,)}, 3, {'spacing': [0.7, 1.1, 0.9], 'dt': 0.04}),
     'fdtd.yee_pmc_boundary_3d': ({'field': (3,)}, 3, {'faces': 63}),
     'fdtd.yee_pec_boundary_3d': ({'field': (3,)}, 3, {'faces': 63}),
     'fdtd.yee_electric_flux_divergence_3d': ({'e': (3,), 'epsilon': (3,)}, 3, {'spacing': [0.7, 1.1, 0.9]}),
@@ -168,7 +170,7 @@ def validate_task(s, *, development=False):
             elif key == 'faces':
                 if type(value) is not int or not 0 <= value <= 63:
                     raise ValueError('invalid face mask')
-            elif key in ('omega', 'mu'):
+            elif key in ('omega', 'mu', 'dt'):
                 positive(value, key)
             elif type(value) not in (int, float) or not math.isfinite(value):
                 raise ValueError('finite scalar required')
@@ -211,7 +213,8 @@ def _basic_case(operator, shape, dtype, seed, p, rng):
     bounds = {'a': (-.2, 0), 'b': (.1, 1), 'sigma': (0, .5)}
     for name, prefix in fields.items():
         default = (1, 2) if name in ('epsilon', 'mu', 'volume', 'coefficient', 'kappa') else (-1, 1)
-        low, high = bounds.get(name, default)
+        key = name.split('_')[0]
+        low, high = bounds.get(key, (1, 2) if key == 'kappa' else default)
         arrays[name] = rng.uniform(low, high, prefix + tuple(shape)).astype(dtype)
     if 'grad' in arrays:
         arrays['grad'][0] = -arrays['grad'][1:].sum(axis=0)
