@@ -54,6 +54,8 @@ DTYPES[CURL_B] = DTYPES[MAG]
 
 
 BASIC = {
+    'fdtd.yee_pmc_boundary_3d': ({'field': (3,)}, 3, {'faces': 63}),
+    'fdtd.yee_pec_boundary_3d': ({'field': (3,)}, 3, {'faces': 63}),
     'fdtd.yee_electric_flux_divergence_3d': ({'e': (3,), 'epsilon': (3,)}, 3, {'spacing': [0.7, 1.1, 0.9]}),
     'fdtd.yee_gradient_3d': ({'phi': ()}, 3, {'spacing': [0.7, 1.1, 0.9]}),
     'fdtd.yee_poynting_vector_3d': ({'e': (3,), 'h': (3,)}, 3, {}),
@@ -163,6 +165,9 @@ def validate_task(s, *, development=False):
                     raise ValueError('three steps required')
                 for step in value:
                     positive(step, key)
+            elif key == 'faces':
+                if type(value) is not int or not 0 <= value <= 63:
+                    raise ValueError('invalid face mask')
             elif key in ('omega', 'mu'):
                 positive(value, key)
             elif type(value) not in (int, float) or not math.isfinite(value):
