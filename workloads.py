@@ -54,6 +54,8 @@ DTYPES[CURL_B] = DTYPES[MAG]
 
 
 BASIC = {
+    'fdtd.yee_material_interpolation_3d': ({'material': ()}, 3, {}),
+    'fdtd.yee_material_coefficient_3d': ({'epsilon': (3,), 'sigma': (3,)}, 3, {'dt': 0.04}),
     'fdtd.yee_cpml_magnetic_update_3d': ({'h': (3,), 'e': (3,), 'psi_h': (6,), 'mu': (3,), 'a_h': (6,), 'b_h': (6,), 'kappa_h': (6,)}, 3, {'spacing': [0.7, 1.1, 0.9], 'dt': 0.04}),
     'fdtd.yee_cpml_electric_update_3d': ({'e': (3,), 'h': (3,), 'psi_e': (6,), 'epsilon': (3,), 'sigma': (3,), 'a_e': (6,), 'b_e': (6,), 'kappa_e': (6,)}, 3, {'spacing': [0.7, 1.1, 0.9], 'dt': 0.04}),
     'fdtd.yee_pmc_boundary_3d': ({'field': (3,)}, 3, {'faces': 63}),
