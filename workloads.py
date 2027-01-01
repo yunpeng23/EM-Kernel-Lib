@@ -54,6 +54,8 @@ DTYPES[CURL_B] = DTYPES[MAG]
 
 
 BASIC = {
+    'fdtd.yee_nonuniform_curl_3d': ({'field': (3,)}, 3, {}),
+    'fdtd.yee_fused_step_3d': ({'e': (3,), 'h': (3,), 'epsilon': (3,), 'sigma': (3,), 'mu': (3,)}, 3, {'spacing': [0.7, 1.1, 0.9], 'dt': 0.04}),
     'fdtd.magnetic_dipole_source_3d': ({'h': (3,), 'm': (3,), 'mu': (3,)}, 3, {'dt': 0.04}),
     'fdtd.electric_dipole_source_3d': ({'e': (3,), 'j': (3,), 'epsilon': (3,)}, 3, {'dt': 0.04}),
     'fdtd.yee_material_interpolation_3d': ({'material': ()}, 3, {}),
@@ -220,6 +222,9 @@ def _basic_case(operator, shape, dtype, seed, p, rng):
         key = name.split('_')[0]
         low, high = bounds.get(key, (1, 2) if key == 'kappa' else default)
         arrays[name] = rng.uniform(low, high, prefix + tuple(shape)).astype(dtype)
+    if operator == 'fdtd.yee_nonuniform_curl_3d':
+        for axis, count in zip('xyz', shape):
+            arrays['h' + axis] = (1 + .4 * np.sin(2*np.pi*np.arange(count)/count)).astype(dtype)
     if 'grad' in arrays:
         arrays['grad'][0] = -arrays['grad'][1:].sum(axis=0)
     return Case(str(tuple(shape)) + '/' + dtype.name + '/seed=' + str(seed), arrays, p)

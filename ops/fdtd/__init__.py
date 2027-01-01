@@ -21,3 +21,5 @@ from .yee_material_coefficient_3d import yee_material_coefficient_3d
 from .yee_material_interpolation_3d import yee_material_interpolation_3d
 from .electric_dipole_source_3d import electric_dipole_source_3d
 from .magnetic_dipole_source_3d import magnetic_dipole_source_3d
+from .yee_fused_step_3d import yee_fused_step_3d
+from .yee_nonuniform_curl_3d import yee_nonuniform_curl_3d
