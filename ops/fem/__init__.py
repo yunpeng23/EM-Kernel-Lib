@@ -1,2 +1,9 @@
 """Scalar finite elements."""
 from .fem_tetrahedral_element_matrix import fem_tetrahedral_element_matrix
+from .edge_element_mass_matrix import edge_element_mass_matrix
+from .edge_element_stiffness_matrix import edge_element_stiffness_matrix
+from .element_quadrature import element_quadrature
+from .nedelec_basis import nedelec_basis
+from .nedelec_basis_curl import nedelec_basis_curl
+from .tetrahedral_basis_gradient import tetrahedral_basis_gradient
+from .tetrahedral_jacobian import tetrahedral_jacobian

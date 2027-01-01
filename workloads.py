@@ -342,3 +342,45 @@ CASE_MODULES['material.nonlinear_kerr_update'] = _nonlinear_kerr_update
 DEFAULT_CASES['material.nonlinear_kerr_update'] = _nonlinear_kerr_update.CASES
 DTYPES['material.nonlinear_kerr_update'] = _nonlinear_kerr_update.DTYPES
 BASIC['material.nonlinear_kerr_update'] = ({}, len(_nonlinear_kerr_update.CASES[0]), _nonlinear_kerr_update.PARAMS)
+
+from .test.fem import case_edge_element_mass_matrix as _edge_element_mass_matrix
+CASE_MODULES['fem.edge_element_mass_matrix'] = _edge_element_mass_matrix
+DEFAULT_CASES['fem.edge_element_mass_matrix'] = _edge_element_mass_matrix.CASES
+DTYPES['fem.edge_element_mass_matrix'] = _edge_element_mass_matrix.DTYPES
+BASIC['fem.edge_element_mass_matrix'] = ({}, len(_edge_element_mass_matrix.CASES[0]), _edge_element_mass_matrix.PARAMS)
+
+from .test.fem import case_edge_element_stiffness_matrix as _edge_element_stiffness_matrix
+CASE_MODULES['fem.edge_element_stiffness_matrix'] = _edge_element_stiffness_matrix
+DEFAULT_CASES['fem.edge_element_stiffness_matrix'] = _edge_element_stiffness_matrix.CASES
+DTYPES['fem.edge_element_stiffness_matrix'] = _edge_element_stiffness_matrix.DTYPES
+BASIC['fem.edge_element_stiffness_matrix'] = ({}, len(_edge_element_stiffness_matrix.CASES[0]), _edge_element_stiffness_matrix.PARAMS)
+
+from .test.fem import case_element_quadrature as _element_quadrature
+CASE_MODULES['fem.element_quadrature'] = _element_quadrature
+DEFAULT_CASES['fem.element_quadrature'] = _element_quadrature.CASES
+DTYPES['fem.element_quadrature'] = _element_quadrature.DTYPES
+BASIC['fem.element_quadrature'] = ({}, len(_element_quadrature.CASES[0]), _element_quadrature.PARAMS)
+
+from .test.fem import case_nedelec_basis as _nedelec_basis
+CASE_MODULES['fem.nedelec_basis'] = _nedelec_basis
+DEFAULT_CASES['fem.nedelec_basis'] = _nedelec_basis.CASES
+DTYPES['fem.nedelec_basis'] = _nedelec_basis.DTYPES
+BASIC['fem.nedelec_basis'] = ({}, len(_nedelec_basis.CASES[0]), _nedelec_basis.PARAMS)
+
+from .test.fem import case_nedelec_basis_curl as _nedelec_basis_curl
+CASE_MODULES['fem.nedelec_basis_curl'] = _nedelec_basis_curl
+DEFAULT_CASES['fem.nedelec_basis_curl'] = _nedelec_basis_curl.CASES
+DTYPES['fem.nedelec_basis_curl'] = _nedelec_basis_curl.DTYPES
+BASIC['fem.nedelec_basis_curl'] = ({}, len(_nedelec_basis_curl.CASES[0]), _nedelec_basis_curl.PARAMS)
+
+from .test.fem import case_tetrahedral_basis_gradient as _tetrahedral_basis_gradient
+CASE_MODULES['fem.tetrahedral_basis_gradient'] = _tetrahedral_basis_gradient
+DEFAULT_CASES['fem.tetrahedral_basis_gradient'] = _tetrahedral_basis_gradient.CASES
+DTYPES['fem.tetrahedral_basis_gradient'] = _tetrahedral_basis_gradient.DTYPES
+BASIC['fem.tetrahedral_basis_gradient'] = ({}, len(_tetrahedral_basis_gradient.CASES[0]), _tetrahedral_basis_gradient.PARAMS)
+
+from .test.fem import case_tetrahedral_jacobian as _tetrahedral_jacobian
+CASE_MODULES['fem.tetrahedral_jacobian'] = _tetrahedral_jacobian
+DEFAULT_CASES['fem.tetrahedral_jacobian'] = _tetrahedral_jacobian.CASES
+DTYPES['fem.tetrahedral_jacobian'] = _tetrahedral_jacobian.DTYPES
+BASIC['fem.tetrahedral_jacobian'] = ({}, len(_tetrahedral_jacobian.CASES[0]), _tetrahedral_jacobian.PARAMS)
