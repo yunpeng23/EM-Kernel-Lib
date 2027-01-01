@@ -76,6 +76,8 @@ python benchmark/fdfd/bench_scalar_transverse_electric_2d.py --backend cuda
 | `fdtd.yee_cpml_magnetic_update_3d` | `h,e,psi_h,mu,a_h,b_h,kappa_h,spacing,dt` | CPML H 步，周期索引，前三平面输出场，后六平面输出带符号导数记忆。 |
 | `fdtd.yee_material_coefficient_3d` | `epsilon,sigma,dt` | 梯形导电更新系数，Ca 在前，Cb 在后 |
 | `fdtd.yee_material_interpolation_3d` | `material` | 单元中心至各电边的四点周期平均 |
+| `fdtd.electric_dipole_source_3d` | `e,j,epsilon,dt` | 预采样偶极源对 E 的局部软注入。 |
+| `fdtd.magnetic_dipole_source_3d` | `h,m,mu,dt` | 预采样偶极源对 H 的局部软注入。 |
 | `fdtd.yee_gradient_3d` | `phi, spacing` | Gₐ=(φ(q+eₐ)−φ(q))/Δa，周期。节点到边，可与前向旋度级联。 |
 | `fdtd.yee_poynting_vector_3d` | `e, h` | S=E×H，E 边沿两个横向正邻平均四点，H 面沿法向正邻平均两点，周期。输入须时间同步，输出在体心。 |
 | `fdtd.yee_energy_density_3d` | `e, h, epsilon, mu` | w=Σ[εₐ Eₐ²+μₐ Hₐ²]/2，各分量已采样，按单元索引汇总，不再插值。同一时刻的非色散材料，求和乘体积可得周期总能量。 |
