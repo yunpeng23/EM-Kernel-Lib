@@ -189,3 +189,10 @@ class OperatorTest(unittest.TestCase):
                 out = f(data)
                 self.assertTrue(_bit_exact(out.get(), cpu_reference(case.arrays, case.params)))
                 self.assertTrue(_bit_exact(f(out, faces=63).get(), out.get()))
+
+
+class PublicEntry(unittest.TestCase):
+    def test_public_binding(self):
+        from emkernels import fdtd
+        from emkernels.registry import registration
+        self.assertIs(getattr(fdtd, OP.split('.')[1]), registration(OP).call)

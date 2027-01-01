@@ -337,3 +337,18 @@ class RealShapes(unittest.TestCase):
             case = make_case(OP, (m,)*3, 'float64', 20261230+i)
             got = get_operator(OP)(**{k:cp.asarray(v) for k,v in case.arrays.items()}, **case.params)
             np.testing.assert_allclose(got.get(), cpu_reference(case.arrays, case.params), rtol=2e-12, atol=2e-12)
+
+
+class PublicEntry(unittest.TestCase):
+    def test_public_binding(self):
+        from emkernels import fdtd
+        from emkernels.registry import registration
+        self.assertIs(getattr(fdtd, OP.split('.')[1]), registration(OP).call)
+
+    def test_non_array(self):
+        from emkernels.workloads import make_case
+        from emkernels.registry import get_operator
+        case = make_case(OP, (2, 3, 4), 'float32', 42)
+        case.arrays[next(iter(case.arrays))] = None
+        with self.assertRaises(TypeError):
+            get_operator(OP, 'numpy')(**case.arrays, **case.params)

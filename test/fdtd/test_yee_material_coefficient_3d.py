@@ -386,3 +386,10 @@ class RealShapes(unittest.TestCase):
             np.testing.assert_allclose(
                 got, cpu_reference(case.arrays, case.params),
                 rtol=3e-5, atol=3e-5)
+
+
+class PublicEntry(unittest.TestCase):
+    def test_public_binding(self):
+        from emkernels import fdtd
+        from emkernels.registry import registration
+        self.assertIs(getattr(fdtd, OP.split('.')[1]), registration(OP).call)

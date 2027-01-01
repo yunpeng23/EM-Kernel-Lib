@@ -13,3 +13,11 @@ from .fdtd_cpml_update_3d import fdtd_cpml_update_3d
 from .fdtd_source_injection_3d import fdtd_source_injection_3d
 from .fdtd_probe_sampling_3d import fdtd_probe_sampling_3d
 from .fdtd_dft_accumulation_3d import fdtd_dft_accumulation_3d
+from .yee_pec_boundary_3d import yee_pec_boundary_3d
+from .yee_pmc_boundary_3d import yee_pmc_boundary_3d
+from .yee_cpml_electric_update_3d import yee_cpml_electric_update_3d
+from .yee_cpml_magnetic_update_3d import yee_cpml_magnetic_update_3d
+from .yee_material_coefficient_3d import yee_material_coefficient_3d
+from .yee_material_interpolation_3d import yee_material_interpolation_3d
+from .electric_dipole_source_3d import electric_dipole_source_3d
+from .magnetic_dipole_source_3d import magnetic_dipole_source_3d

@@ -15,7 +15,7 @@ OP = 'fdtd.yee_cpml_electric_update_3d'
 
 def _check_dt(dt, first):
     dtype = getattr(first, 'dtype', None)
-    if dtype not in (np.dtype('float32'), np.dtype('float64')):
+    if dtype is None or dtype not in (np.dtype('float32'), np.dtype('float64')):
         return
     if isinstance(dt, (bool, np.bool_)) or not isinstance(dt, Real):
         raise TypeError('dt must be a positive real host scalar')
