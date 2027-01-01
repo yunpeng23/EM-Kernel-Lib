@@ -54,6 +54,10 @@ DTYPES[CURL_B] = DTYPES[MAG]
 
 
 BASIC = {
+    'fdtd.yee_field_interpolation_3d': ({'field': (3,)}, 3, {'spacing': [0.7, 1.1, 0.9], 'origin': [0.0, 0.0, 0.0], 'kind': 'E'}),
+    'fdtd.yee_point_sampling_3d': ({'field': (3,)}, 3, {}),
+    'fdtd.multifrequency_dft_3d': ({'acc': (2, 4), 'sample': ()}, 3, {}),
+    'fdtd.plane_wave_tfsf_3d': ({'e': (3,), 'h': (3,), 'epsilon': (3,), 'sigma': (3,), 'mu': (3,)}, 3, {'spacing': [0.7, 1.1, 0.9], 'dt': 0.04}),
     'fdtd.yee_nonuniform_curl_3d': ({'field': (3,)}, 3, {}),
     'fdtd.yee_fused_step_3d': ({'e': (3,), 'h': (3,), 'epsilon': (3,), 'sigma': (3,), 'mu': (3,)}, 3, {'spacing': [0.7, 1.1, 0.9], 'dt': 0.04}),
     'fdtd.magnetic_dipole_source_3d': ({'h': (3,), 'm': (3,), 'mu': (3,)}, 3, {'dt': 0.04}),
@@ -173,6 +177,12 @@ def validate_task(s, *, development=False):
                     raise ValueError('three steps required')
                 for step in value:
                     positive(step, key)
+            elif key == 'kind':
+                if value not in ('E', 'H'):
+                    raise ValueError('invalid Yee field kind')
+            elif key == 'origin':
+                if not isinstance(value, (tuple, list)) or len(value) != 3 or not all(math.isfinite(v) for v in value):
+                    raise ValueError('invalid grid origin')
             elif key == 'faces':
                 if type(value) is not int or not 0 <= value <= 63:
                     raise ValueError('invalid face mask')
@@ -225,6 +235,20 @@ def _basic_case(operator, shape, dtype, seed, p, rng):
     if operator == 'fdtd.yee_nonuniform_curl_3d':
         for axis, count in zip('xyz', shape):
             arrays['h' + axis] = (1 + .4 * np.sin(2*np.pi*np.arange(count)/count)).astype(dtype)
+    if operator == 'fdtd.plane_wave_tfsf_3d':
+        z = np.arange(shape[2])
+        arrays['inc_e'] = np.sin(.1 * z).astype(dtype)
+        arrays['inc_h'] = np.sin(.1 * (z + .5)).astype(dtype)
+        p.update(k_lo=int(shape[2] > 2), k_hi=max(0, shape[2] - 1 - int(shape[2] > 2)))
+    if operator == 'fdtd.multifrequency_dft_3d':
+        arrays['phase'] = np.array([.1, .4, .8, 1.5], dtype=dtype)
+    if operator == 'fdtd.yee_point_sampling_3d':
+        count = max(1, int(np.prod(shape)) // 32)
+        arrays['indices'] = rng.integers(0, shape, (count, 3), dtype=np.int64)
+    if operator == 'fdtd.yee_field_interpolation_3d':
+        count = max(1, int(np.prod(shape)) // 32)
+        extent = np.array(shape) * p['spacing']
+        arrays['points'] = rng.uniform(0, extent, (count, 3)).astype(dtype)
     if 'grad' in arrays:
         arrays['grad'][0] = -arrays['grad'][1:].sum(axis=0)
     return Case(str(tuple(shape)) + '/' + dtype.name + '/seed=' + str(seed), arrays, p)

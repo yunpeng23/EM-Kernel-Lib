@@ -23,3 +23,7 @@ from .electric_dipole_source_3d import electric_dipole_source_3d
 from .magnetic_dipole_source_3d import magnetic_dipole_source_3d
 from .yee_fused_step_3d import yee_fused_step_3d
 from .yee_nonuniform_curl_3d import yee_nonuniform_curl_3d
+from .plane_wave_tfsf_3d import plane_wave_tfsf_3d
+from .multifrequency_dft_3d import multifrequency_dft_3d
+from .yee_point_sampling_3d import yee_point_sampling_3d
+from .yee_field_interpolation_3d import yee_field_interpolation_3d
