@@ -1,7 +1,6 @@
 """Deterministic material workload inputs for material.nonlinear_kerr_update."""
 import numpy as np
 
-from emkernels.workloads import Case
 
 CASES = [(32, 32, 32), (64, 64, 64), (128, 128, 128)]
 DTYPES = ('float32', 'float64')
@@ -17,6 +16,7 @@ def _uniform(rng, shape, dtype, low, high):
 
 
 def make(shape, dtype, seed, params=None):
+    from emkernels.workloads import Case
     shape = tuple(int(v) for v in shape)
     if len(shape) != 3 or any(v <= 0 for v in shape):
         raise ValueError('three positive spatial dimensions required')

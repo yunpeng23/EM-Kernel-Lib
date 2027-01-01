@@ -1,7 +1,6 @@
 """Deterministic workload cases for material.debye_polarization_update."""
 import numpy as np
 
-from emkernels.workloads import Case
 
 OPERATOR = 'material.debye_polarization_update'
 CASES = [(32, 32, 32), (64, 64, 64), (128, 128, 128)]
@@ -11,6 +10,7 @@ SMALL = [(1, 1, 1), (1, 2, 3), (17, 19, 23)]
 
 
 def make(shape, dtype, seed, params=None):
+    from emkernels.workloads import Case
     shape = tuple(int(n) for n in shape)
     if len(shape) != 3 or any(n < 1 for n in shape):
         raise ValueError('expected three positive spatial dimensions')

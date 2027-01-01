@@ -1,7 +1,6 @@
 """Deterministic CSR workload generator for linalg.complex_csr_spmv."""
 import numpy as np
 
-from emkernels.workloads import Case
 
 OP = 'linalg.complex_csr_spmv'
 CASES = [(4096,), (65536,), (1048576,)]
@@ -34,6 +33,7 @@ def _complex_values(rng, shape, dtype):
 
 
 def make(shape, dtype, seed, params=None):
+    from emkernels.workloads import Case
     dtype = np.dtype(dtype)
     if dtype.name not in DTYPES:
         raise ValueError('unsupported dtype')

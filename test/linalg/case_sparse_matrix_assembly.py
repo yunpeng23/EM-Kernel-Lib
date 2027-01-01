@@ -1,7 +1,6 @@
 """Workload generator for linalg.sparse_matrix_assembly."""
 import numpy as np
 
-from emkernels.workloads import Case
 
 CASES = [(4096,), (65536,), (1048576,)]
 DTYPES = ('complex64', 'complex128')
@@ -10,6 +9,7 @@ SMALL = [(1,), (17,), (257,)]
 
 
 def make(shape, dtype, seed, params):
+    from emkernels.workloads import Case
     dtype = np.dtype(dtype)
     if dtype not in (np.dtype('complex64'), np.dtype('complex128')):
         raise ValueError('expected complex64 or complex128')

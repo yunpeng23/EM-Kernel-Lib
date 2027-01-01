@@ -1,7 +1,6 @@
 """Workload generator for linalg.block_jacobi."""
 import numpy as np
 
-from emkernels.workloads import Case
 
 CASES = [(1024, 4), (16384, 4), (262144, 4)]
 DTYPES = ('complex64', 'complex128')
@@ -10,6 +9,7 @@ SMALL = [(1, 1), (17, 3), (65, 4)]
 
 
 def make(shape, dtype, seed, params):
+    from emkernels.workloads import Case
     dtype = np.dtype(dtype)
     if dtype not in (np.dtype('complex64'), np.dtype('complex128')):
         raise ValueError('expected complex64 or complex128')

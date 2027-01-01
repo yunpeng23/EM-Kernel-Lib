@@ -1,7 +1,6 @@
 """Deterministic workload constructor for linalg.diagonal_preconditioner."""
 import numpy as np
 
-from emkernels.workloads import Case
 
 CASES = [(4096,), (65536,), (1048576,)]
 DTYPES = ("complex64", "complex128")
@@ -10,6 +9,7 @@ SMALL = [(1,), (17,), (257,)]
 
 
 def make(shape, dtype, seed, params):
+    from emkernels.workloads import Case
     shape = tuple(int(v) for v in shape)
     dtype = np.dtype(dtype)
     if len(shape) != 1 or any(v < 1 for v in shape):
