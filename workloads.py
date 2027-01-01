@@ -84,6 +84,9 @@ for _op, (_, _rank, _) in BASIC.items():
     DTYPES[_op] = ('float32', 'float64')
 
 
+CASE_MODULES = {}
+
+
 def development_task(operator, backend, overrides=None):
     operator = canonical(operator)
     data = dict(overrides or {})
@@ -136,7 +139,7 @@ def validate_task(s, *, development=False):
         if not isinstance(shape, list) or len(shape) != len(DEFAULT_CASES[s['operator']][0]):
             raise ValueError('case dimensions invalid')
         for size in shape:
-            positive(size, 'case dimension', True, 1000000)
+            positive(size, 'case dimension', True, 4194304 if s['operator'].startswith('linalg.') else 1000000)
         if math.prod(shape) > (256**3 if s['operator'] == MAG else 4096**2):
             raise ValueError('case exceeds built-in workload size limit')
     if set(s['budget']) != ({'max_seconds'} if development else {'max_candidates', 'max_seconds'}):
@@ -259,6 +262,8 @@ def make_case(operator, shape, dtype, seed, custom=None):
     p.update(custom or {})
     rng = np.random.default_rng(seed)
     dtype = np.dtype(dtype)
+    if operator in CASE_MODULES:
+        return CASE_MODULES[operator].make(shape, dtype, seed, p)
     if operator in BASIC:
         return _basic_case(operator, shape, dtype, seed, p, rng)
     if canonical(operator) in (YEE, MAG, DIV, CUR, CURL_F, CURL_B):
@@ -297,5 +302,43 @@ def validation_cases(operator):
               if operator in (YEE, MAG, DIV, CUR, CURL_F, CURL_B) else [(1, 1), (2, 7), (9, 5)])
     if operator in BASIC:
         shapes = [(1,), (17,), (257,)] if BASIC[operator][1] == 1 else [(1, 1, 1), (1, 2, 3), (17, 19, 23)]
+    if operator in CASE_MODULES:
+        shapes = CASE_MODULES[operator].SMALL
     return [make_case(operator, shape, dtype, 719 + i)
             for dtype in DTYPES[operator] for i, shape in enumerate(shapes)]
+
+from .test.material import case_anisotropic_material_update as _anisotropic_material_update
+CASE_MODULES['material.anisotropic_material_update'] = _anisotropic_material_update
+DEFAULT_CASES['material.anisotropic_material_update'] = _anisotropic_material_update.CASES
+DTYPES['material.anisotropic_material_update'] = _anisotropic_material_update.DTYPES
+BASIC['material.anisotropic_material_update'] = ({}, len(_anisotropic_material_update.CASES[0]), _anisotropic_material_update.PARAMS)
+
+from .test.material import case_conductive_medium_update as _conductive_medium_update
+CASE_MODULES['material.conductive_medium_update'] = _conductive_medium_update
+DEFAULT_CASES['material.conductive_medium_update'] = _conductive_medium_update.CASES
+DTYPES['material.conductive_medium_update'] = _conductive_medium_update.DTYPES
+BASIC['material.conductive_medium_update'] = ({}, len(_conductive_medium_update.CASES[0]), _conductive_medium_update.PARAMS)
+
+from .test.material import case_debye_polarization_update as _debye_polarization_update
+CASE_MODULES['material.debye_polarization_update'] = _debye_polarization_update
+DEFAULT_CASES['material.debye_polarization_update'] = _debye_polarization_update.CASES
+DTYPES['material.debye_polarization_update'] = _debye_polarization_update.DTYPES
+BASIC['material.debye_polarization_update'] = ({}, len(_debye_polarization_update.CASES[0]), _debye_polarization_update.PARAMS)
+
+from .test.material import case_drude_polarization_update as _drude_polarization_update
+CASE_MODULES['material.drude_polarization_update'] = _drude_polarization_update
+DEFAULT_CASES['material.drude_polarization_update'] = _drude_polarization_update.CASES
+DTYPES['material.drude_polarization_update'] = _drude_polarization_update.DTYPES
+BASIC['material.drude_polarization_update'] = ({}, len(_drude_polarization_update.CASES[0]), _drude_polarization_update.PARAMS)
+
+from .test.material import case_lorentz_polarization_update as _lorentz_polarization_update
+CASE_MODULES['material.lorentz_polarization_update'] = _lorentz_polarization_update
+DEFAULT_CASES['material.lorentz_polarization_update'] = _lorentz_polarization_update.CASES
+DTYPES['material.lorentz_polarization_update'] = _lorentz_polarization_update.DTYPES
+BASIC['material.lorentz_polarization_update'] = ({}, len(_lorentz_polarization_update.CASES[0]), _lorentz_polarization_update.PARAMS)
+
+from .test.material import case_nonlinear_kerr_update as _nonlinear_kerr_update
+CASE_MODULES['material.nonlinear_kerr_update'] = _nonlinear_kerr_update
+DEFAULT_CASES['material.nonlinear_kerr_update'] = _nonlinear_kerr_update.CASES
+DTYPES['material.nonlinear_kerr_update'] = _nonlinear_kerr_update.DTYPES
+BASIC['material.nonlinear_kerr_update'] = ({}, len(_nonlinear_kerr_update.CASES[0]), _nonlinear_kerr_update.PARAMS)

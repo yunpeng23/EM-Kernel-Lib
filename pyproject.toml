@@ -17,6 +17,10 @@ cuda13 = ["cupy-cuda13x>=14"]
 package-dir = {emkernels = "."}
 
 packages = [
+  "emkernels.ops.material",
+  "emkernels.benchmark.material",
+  "emkernels.test.material",
+  "emkernels.registry.material",
   "emkernels",
   "emkernels.benchmark",
   "emkernels.ops",

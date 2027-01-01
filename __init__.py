@@ -1,2 +1,3 @@
 from .registry import get_operator, list_implementations, list_operators
 from .ops import fdfd, fdtd
+from .ops import material
