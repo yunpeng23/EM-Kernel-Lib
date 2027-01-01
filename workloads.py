@@ -384,3 +384,63 @@ CASE_MODULES['fem.tetrahedral_jacobian'] = _tetrahedral_jacobian
 DEFAULT_CASES['fem.tetrahedral_jacobian'] = _tetrahedral_jacobian.CASES
 DTYPES['fem.tetrahedral_jacobian'] = _tetrahedral_jacobian.DTYPES
 BASIC['fem.tetrahedral_jacobian'] = ({}, len(_tetrahedral_jacobian.CASES[0]), _tetrahedral_jacobian.PARAMS)
+
+from .test.linalg import case_block_jacobi as _block_jacobi
+CASE_MODULES['linalg.block_jacobi'] = _block_jacobi
+DEFAULT_CASES['linalg.block_jacobi'] = _block_jacobi.CASES
+DTYPES['linalg.block_jacobi'] = _block_jacobi.DTYPES
+BASIC['linalg.block_jacobi'] = ({}, len(_block_jacobi.CASES[0]), _block_jacobi.PARAMS)
+
+from .test.linalg import case_complex_axpy as _complex_axpy
+CASE_MODULES['linalg.complex_axpy'] = _complex_axpy
+DEFAULT_CASES['linalg.complex_axpy'] = _complex_axpy.CASES
+DTYPES['linalg.complex_axpy'] = _complex_axpy.DTYPES
+BASIC['linalg.complex_axpy'] = ({}, len(_complex_axpy.CASES[0]), _complex_axpy.PARAMS)
+
+from .test.linalg import case_complex_conjugate_transpose as _complex_conjugate_transpose
+CASE_MODULES['linalg.complex_conjugate_transpose'] = _complex_conjugate_transpose
+DEFAULT_CASES['linalg.complex_conjugate_transpose'] = _complex_conjugate_transpose.CASES
+DTYPES['linalg.complex_conjugate_transpose'] = _complex_conjugate_transpose.DTYPES
+BASIC['linalg.complex_conjugate_transpose'] = ({}, len(_complex_conjugate_transpose.CASES[0]), _complex_conjugate_transpose.PARAMS)
+
+from .test.linalg import case_complex_csr_spmm as _complex_csr_spmm
+CASE_MODULES['linalg.complex_csr_spmm'] = _complex_csr_spmm
+DEFAULT_CASES['linalg.complex_csr_spmm'] = _complex_csr_spmm.CASES
+DTYPES['linalg.complex_csr_spmm'] = _complex_csr_spmm.DTYPES
+BASIC['linalg.complex_csr_spmm'] = ({}, len(_complex_csr_spmm.CASES[0]), _complex_csr_spmm.PARAMS)
+
+from .test.linalg import case_complex_csr_spmv as _complex_csr_spmv
+CASE_MODULES['linalg.complex_csr_spmv'] = _complex_csr_spmv
+DEFAULT_CASES['linalg.complex_csr_spmv'] = _complex_csr_spmv.CASES
+DTYPES['linalg.complex_csr_spmv'] = _complex_csr_spmv.DTYPES
+BASIC['linalg.complex_csr_spmv'] = ({}, len(_complex_csr_spmv.CASES[0]), _complex_csr_spmv.PARAMS)
+
+from .test.linalg import case_complex_dot_product as _complex_dot_product
+CASE_MODULES['linalg.complex_dot_product'] = _complex_dot_product
+DEFAULT_CASES['linalg.complex_dot_product'] = _complex_dot_product.CASES
+DTYPES['linalg.complex_dot_product'] = _complex_dot_product.DTYPES
+BASIC['linalg.complex_dot_product'] = ({}, len(_complex_dot_product.CASES[0]), _complex_dot_product.PARAMS)
+
+from .test.linalg import case_complex_residual as _complex_residual
+CASE_MODULES['linalg.complex_residual'] = _complex_residual
+DEFAULT_CASES['linalg.complex_residual'] = _complex_residual.CASES
+DTYPES['linalg.complex_residual'] = _complex_residual.DTYPES
+BASIC['linalg.complex_residual'] = ({}, len(_complex_residual.CASES[0]), _complex_residual.PARAMS)
+
+from .test.linalg import case_complex_vector_norm as _complex_vector_norm
+CASE_MODULES['linalg.complex_vector_norm'] = _complex_vector_norm
+DEFAULT_CASES['linalg.complex_vector_norm'] = _complex_vector_norm.CASES
+DTYPES['linalg.complex_vector_norm'] = _complex_vector_norm.DTYPES
+BASIC['linalg.complex_vector_norm'] = ({}, len(_complex_vector_norm.CASES[0]), _complex_vector_norm.PARAMS)
+
+from .test.linalg import case_diagonal_preconditioner as _diagonal_preconditioner
+CASE_MODULES['linalg.diagonal_preconditioner'] = _diagonal_preconditioner
+DEFAULT_CASES['linalg.diagonal_preconditioner'] = _diagonal_preconditioner.CASES
+DTYPES['linalg.diagonal_preconditioner'] = _diagonal_preconditioner.DTYPES
+BASIC['linalg.diagonal_preconditioner'] = ({}, len(_diagonal_preconditioner.CASES[0]), _diagonal_preconditioner.PARAMS)
+
+from .test.linalg import case_sparse_matrix_assembly as _sparse_matrix_assembly
+CASE_MODULES['linalg.sparse_matrix_assembly'] = _sparse_matrix_assembly
+DEFAULT_CASES['linalg.sparse_matrix_assembly'] = _sparse_matrix_assembly.CASES
+DTYPES['linalg.sparse_matrix_assembly'] = _sparse_matrix_assembly.DTYPES
+BASIC['linalg.sparse_matrix_assembly'] = ({}, len(_sparse_matrix_assembly.CASES[0]), _sparse_matrix_assembly.PARAMS)

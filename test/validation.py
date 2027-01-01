@@ -63,6 +63,21 @@ def check(candidate, case, backend, expected=None):
         expected = resolve(backend.operator)(case.arrays, case.params)
     out = candidate.run(arrays, case.params)
     backend.sync()
+    if isinstance(expected, tuple):
+        if not isinstance(out, tuple) or len(out) != len(expected) or not expected:
+            raise ValueError('invalid output tuple')
+        if fingerprint(arrays, backend) != before:
+            raise ValueError('candidate mutated its inputs')
+        # Sparse assembly only permutes entries. Values and indices must match exactly.
+        for i, (component, target) in enumerate(zip(out, expected)):
+            for array in (*arrays.values(), *out[:i]):
+                if backend.xp.may_share_memory(component, array):
+                    raise ValueError('tuple output aliases another array')
+            actual = backend.to_host(component)
+            if actual.dtype != target.dtype or not np.isfinite(actual).all():
+                raise ValueError('invalid output component')
+            np.testing.assert_array_equal(actual, target, strict=True)
+        return dict(case=case.name, passed=True, max_abs_error=0.0, rtol=0, atol=0)
     actual = backend.to_host(out)
     if fingerprint(arrays, backend) != before:
         raise ValueError('candidate mutated its inputs')
