@@ -444,3 +444,57 @@ CASE_MODULES['linalg.sparse_matrix_assembly'] = _sparse_matrix_assembly
 DEFAULT_CASES['linalg.sparse_matrix_assembly'] = _sparse_matrix_assembly.CASES
 DTYPES['linalg.sparse_matrix_assembly'] = _sparse_matrix_assembly.DTYPES
 BASIC['linalg.sparse_matrix_assembly'] = ({}, len(_sparse_matrix_assembly.CASES[0]), _sparse_matrix_assembly.PARAMS)
+
+from .test.fdfd import case_complex_curl_3d as _complex_curl_3d
+CASE_MODULES['fdfd.complex_curl_3d'] = _complex_curl_3d
+DEFAULT_CASES['fdfd.complex_curl_3d'] = _complex_curl_3d.CASES
+DTYPES['fdfd.complex_curl_3d'] = _complex_curl_3d.DTYPES
+BASIC['fdfd.complex_curl_3d'] = ({}, len(_complex_curl_3d.CASES[0]), _complex_curl_3d.PARAMS)
+
+from .test.fdfd import case_complex_divergence_3d as _complex_divergence_3d
+CASE_MODULES['fdfd.complex_divergence_3d'] = _complex_divergence_3d
+DEFAULT_CASES['fdfd.complex_divergence_3d'] = _complex_divergence_3d.CASES
+DTYPES['fdfd.complex_divergence_3d'] = _complex_divergence_3d.DTYPES
+BASIC['fdfd.complex_divergence_3d'] = ({}, len(_complex_divergence_3d.CASES[0]), _complex_divergence_3d.PARAMS)
+
+from .test.fdfd import case_fdfd_adjoint_operator_3d as _fdfd_adjoint_operator_3d
+CASE_MODULES['fdfd.fdfd_adjoint_operator_3d'] = _fdfd_adjoint_operator_3d
+DEFAULT_CASES['fdfd.fdfd_adjoint_operator_3d'] = _fdfd_adjoint_operator_3d.CASES
+DTYPES['fdfd.fdfd_adjoint_operator_3d'] = _fdfd_adjoint_operator_3d.DTYPES
+BASIC['fdfd.fdfd_adjoint_operator_3d'] = ({}, len(_fdfd_adjoint_operator_3d.CASES[0]), _fdfd_adjoint_operator_3d.PARAMS)
+
+from .test.fdfd import case_fdfd_mass_operator_3d as _fdfd_mass_operator_3d
+CASE_MODULES['fdfd.fdfd_mass_operator_3d'] = _fdfd_mass_operator_3d
+DEFAULT_CASES['fdfd.fdfd_mass_operator_3d'] = _fdfd_mass_operator_3d.CASES
+DTYPES['fdfd.fdfd_mass_operator_3d'] = _fdfd_mass_operator_3d.DTYPES
+BASIC['fdfd.fdfd_mass_operator_3d'] = ({}, len(_fdfd_mass_operator_3d.CASES[0]), _fdfd_mass_operator_3d.PARAMS)
+
+from .test.fdfd import case_fdfd_pml_stretching_3d as _fdfd_pml_stretching_3d
+CASE_MODULES['fdfd.fdfd_pml_stretching_3d'] = _fdfd_pml_stretching_3d
+DEFAULT_CASES['fdfd.fdfd_pml_stretching_3d'] = _fdfd_pml_stretching_3d.CASES
+DTYPES['fdfd.fdfd_pml_stretching_3d'] = _fdfd_pml_stretching_3d.DTYPES
+BASIC['fdfd.fdfd_pml_stretching_3d'] = ({}, len(_fdfd_pml_stretching_3d.CASES[0]), _fdfd_pml_stretching_3d.PARAMS)
+
+from .test.fdfd import case_fdfd_source_rhs_3d as _fdfd_source_rhs_3d
+CASE_MODULES['fdfd.fdfd_source_rhs_3d'] = _fdfd_source_rhs_3d
+DEFAULT_CASES['fdfd.fdfd_source_rhs_3d'] = _fdfd_source_rhs_3d.CASES
+DTYPES['fdfd.fdfd_source_rhs_3d'] = _fdfd_source_rhs_3d.DTYPES
+BASIC['fdfd.fdfd_source_rhs_3d'] = ({}, len(_fdfd_source_rhs_3d.CASES[0]), _fdfd_source_rhs_3d.PARAMS)
+
+from .test.fdfd import case_frequency_field_recovery_3d as _frequency_field_recovery_3d
+CASE_MODULES['fdfd.frequency_field_recovery_3d'] = _frequency_field_recovery_3d
+DEFAULT_CASES['fdfd.frequency_field_recovery_3d'] = _frequency_field_recovery_3d.CASES
+DTYPES['fdfd.frequency_field_recovery_3d'] = _frequency_field_recovery_3d.DTYPES
+BASIC['fdfd.frequency_field_recovery_3d'] = ({}, len(_frequency_field_recovery_3d.CASES[0]), _frequency_field_recovery_3d.PARAMS)
+
+from .test.fdfd import case_maxwell_curl_curl_3d as _maxwell_curl_curl_3d
+CASE_MODULES['fdfd.maxwell_curl_curl_3d'] = _maxwell_curl_curl_3d
+DEFAULT_CASES['fdfd.maxwell_curl_curl_3d'] = _maxwell_curl_curl_3d.CASES
+DTYPES['fdfd.maxwell_curl_curl_3d'] = _maxwell_curl_curl_3d.DTYPES
+BASIC['fdfd.maxwell_curl_curl_3d'] = ({}, len(_maxwell_curl_curl_3d.CASES[0]), _maxwell_curl_curl_3d.PARAMS)
+
+from .test.fdfd import case_maxwell_operator_3d as _maxwell_operator_3d
+CASE_MODULES['fdfd.maxwell_operator_3d'] = _maxwell_operator_3d
+DEFAULT_CASES['fdfd.maxwell_operator_3d'] = _maxwell_operator_3d.CASES
+DTYPES['fdfd.maxwell_operator_3d'] = _maxwell_operator_3d.DTYPES
+BASIC['fdfd.maxwell_operator_3d'] = ({}, len(_maxwell_operator_3d.CASES[0]), _maxwell_operator_3d.PARAMS)
