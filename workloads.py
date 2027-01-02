@@ -498,3 +498,87 @@ CASE_MODULES['fdfd.maxwell_operator_3d'] = _maxwell_operator_3d
 DEFAULT_CASES['fdfd.maxwell_operator_3d'] = _maxwell_operator_3d.CASES
 DTYPES['fdfd.maxwell_operator_3d'] = _maxwell_operator_3d.DTYPES
 BASIC['fdfd.maxwell_operator_3d'] = ({}, len(_maxwell_operator_3d.CASES[0]), _maxwell_operator_3d.PARAMS)
+
+from .test.fem import case_fem_boundary_constraint as _fem_boundary_constraint
+CASE_MODULES['fem.fem_boundary_constraint'] = _fem_boundary_constraint
+DEFAULT_CASES['fem.fem_boundary_constraint'] = _fem_boundary_constraint.CASES
+DTYPES['fem.fem_boundary_constraint'] = _fem_boundary_constraint.DTYPES
+BASIC['fem.fem_boundary_constraint'] = ({}, len(_fem_boundary_constraint.CASES[0]), _fem_boundary_constraint.PARAMS)
+
+from .test.fem import case_fem_field_recovery as _fem_field_recovery
+CASE_MODULES['fem.fem_field_recovery'] = _fem_field_recovery
+DEFAULT_CASES['fem.fem_field_recovery'] = _fem_field_recovery.CASES
+DTYPES['fem.fem_field_recovery'] = _fem_field_recovery.DTYPES
+BASIC['fem.fem_field_recovery'] = ({}, len(_fem_field_recovery.CASES[0]), _fem_field_recovery.PARAMS)
+
+from .test.fem import case_fem_global_assembly as _fem_global_assembly
+CASE_MODULES['fem.fem_global_assembly'] = _fem_global_assembly
+DEFAULT_CASES['fem.fem_global_assembly'] = _fem_global_assembly.CASES
+DTYPES['fem.fem_global_assembly'] = _fem_global_assembly.DTYPES
+BASIC['fem.fem_global_assembly'] = ({}, len(_fem_global_assembly.CASES[0]), _fem_global_assembly.PARAMS)
+
+from .test.fem import case_fem_matrix_free_apply as _fem_matrix_free_apply
+CASE_MODULES['fem.fem_matrix_free_apply'] = _fem_matrix_free_apply
+DEFAULT_CASES['fem.fem_matrix_free_apply'] = _fem_matrix_free_apply.CASES
+DTYPES['fem.fem_matrix_free_apply'] = _fem_matrix_free_apply.DTYPES
+BASIC['fem.fem_matrix_free_apply'] = ({}, len(_fem_matrix_free_apply.CASES[0]), _fem_matrix_free_apply.PARAMS)
+
+from .test.geophysics import case_apparent_resistivity as _apparent_resistivity
+CASE_MODULES['geophysics.apparent_resistivity'] = _apparent_resistivity
+DEFAULT_CASES['geophysics.apparent_resistivity'] = _apparent_resistivity.CASES
+DTYPES['geophysics.apparent_resistivity'] = _apparent_resistivity.DTYPES
+BASIC['geophysics.apparent_resistivity'] = ({}, len(_apparent_resistivity.CASES[0]), _apparent_resistivity.PARAMS)
+
+from .test.geophysics import case_impedance_tensor as _impedance_tensor
+CASE_MODULES['geophysics.impedance_tensor'] = _impedance_tensor
+DEFAULT_CASES['geophysics.impedance_tensor'] = _impedance_tensor.CASES
+DTYPES['geophysics.impedance_tensor'] = _impedance_tensor.DTYPES
+BASIC['geophysics.impedance_tensor'] = ({}, len(_impedance_tensor.CASES[0]), _impedance_tensor.PARAMS)
+
+from .test.geophysics import case_phase_tensor as _phase_tensor
+CASE_MODULES['geophysics.phase_tensor'] = _phase_tensor
+DEFAULT_CASES['geophysics.phase_tensor'] = _phase_tensor.CASES
+DTYPES['geophysics.phase_tensor'] = _phase_tensor.DTYPES
+BASIC['geophysics.phase_tensor'] = ({}, len(_phase_tensor.CASES[0]), _phase_tensor.PARAMS)
+
+from .test.geophysics import case_tipper_vector as _tipper_vector
+CASE_MODULES['geophysics.tipper_vector'] = _tipper_vector
+DEFAULT_CASES['geophysics.tipper_vector'] = _tipper_vector.CASES
+DTYPES['geophysics.tipper_vector'] = _tipper_vector.DTYPES
+BASIC['geophysics.tipper_vector'] = ({}, len(_tipper_vector.CASES[0]), _tipper_vector.PARAMS)
+
+from .test.postprocess import case_electromagnetic_loss_density as _electromagnetic_loss_density
+CASE_MODULES['postprocess.electromagnetic_loss_density'] = _electromagnetic_loss_density
+DEFAULT_CASES['postprocess.electromagnetic_loss_density'] = _electromagnetic_loss_density.CASES
+DTYPES['postprocess.electromagnetic_loss_density'] = _electromagnetic_loss_density.DTYPES
+BASIC['postprocess.electromagnetic_loss_density'] = ({}, len(_electromagnetic_loss_density.CASES[0]), _electromagnetic_loss_density.PARAMS)
+
+from .test.postprocess import case_field_magnitude_phase as _field_magnitude_phase
+CASE_MODULES['postprocess.field_magnitude_phase'] = _field_magnitude_phase
+DEFAULT_CASES['postprocess.field_magnitude_phase'] = _field_magnitude_phase.CASES
+DTYPES['postprocess.field_magnitude_phase'] = _field_magnitude_phase.DTYPES
+BASIC['postprocess.field_magnitude_phase'] = ({}, len(_field_magnitude_phase.CASES[0]), _field_magnitude_phase.PARAMS)
+
+from .test.postprocess import case_near_to_far_field as _near_to_far_field
+CASE_MODULES['postprocess.near_to_far_field'] = _near_to_far_field
+DEFAULT_CASES['postprocess.near_to_far_field'] = _near_to_far_field.CASES
+DTYPES['postprocess.near_to_far_field'] = _near_to_far_field.DTYPES
+BASIC['postprocess.near_to_far_field'] = ({}, len(_near_to_far_field.CASES[0]), _near_to_far_field.PARAMS)
+
+from .test.postprocess import case_radar_cross_section as _radar_cross_section
+CASE_MODULES['postprocess.radar_cross_section'] = _radar_cross_section
+DEFAULT_CASES['postprocess.radar_cross_section'] = _radar_cross_section.CASES
+DTYPES['postprocess.radar_cross_section'] = _radar_cross_section.DTYPES
+BASIC['postprocess.radar_cross_section'] = ({}, len(_radar_cross_section.CASES[0]), _radar_cross_section.PARAMS)
+
+from .test.postprocess import case_s_parameter_extraction as _s_parameter_extraction
+CASE_MODULES['postprocess.s_parameter_extraction'] = _s_parameter_extraction
+DEFAULT_CASES['postprocess.s_parameter_extraction'] = _s_parameter_extraction.CASES
+DTYPES['postprocess.s_parameter_extraction'] = _s_parameter_extraction.DTYPES
+BASIC['postprocess.s_parameter_extraction'] = ({}, len(_s_parameter_extraction.CASES[0]), _s_parameter_extraction.PARAMS)
+
+from .test.postprocess import case_surface_power_flux as _surface_power_flux
+CASE_MODULES['postprocess.surface_power_flux'] = _surface_power_flux
+DEFAULT_CASES['postprocess.surface_power_flux'] = _surface_power_flux.CASES
+DTYPES['postprocess.surface_power_flux'] = _surface_power_flux.DTYPES
+BASIC['postprocess.surface_power_flux'] = ({}, len(_surface_power_flux.CASES[0]), _surface_power_flux.PARAMS)

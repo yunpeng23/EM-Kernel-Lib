@@ -7,3 +7,7 @@ from .nedelec_basis import nedelec_basis
 from .nedelec_basis_curl import nedelec_basis_curl
 from .tetrahedral_basis_gradient import tetrahedral_basis_gradient
 from .tetrahedral_jacobian import tetrahedral_jacobian
+from .fem_boundary_constraint import fem_boundary_constraint
+from .fem_field_recovery import fem_field_recovery
+from .fem_global_assembly import fem_global_assembly
+from .fem_matrix_free_apply import fem_matrix_free_apply
