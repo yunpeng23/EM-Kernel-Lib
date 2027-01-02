@@ -73,3 +73,4 @@ extern "C" __global__ void complex_axpy(
     const C alpha = K::pair(alpha_re, alpha_im);
     out[q] = K::add(K::mul(alpha, x[q]), y[q]);
 }
+// candidate cuda_opt08 host fast path only

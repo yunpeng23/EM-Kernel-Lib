@@ -1,4 +1,5 @@
 """Elementwise complex axpy z = alpha * x + y, new output array."""
+import math
 import numpy as np
 
 from .._basic import _kernel, _registration
@@ -7,6 +8,7 @@ OP = "linalg.complex_axpy"
 _COMPLEX = (np.dtype("complex64"), np.dtype("complex128"))
 _DEFAULTS = {"cuda": "cuda_b256", "numpy": "numpy_roll"}
 _BLOCKS = {"cuda_b256": (256, 1, "")}
+_BLOCKS["cuda_opt08"] = (256, 1, "")
 _FALLBACK = {
     "cuda": {"cuda_b256": "256 threads per block"},
     "numpy": {"numpy_roll": "vectorized NumPy"},
@@ -14,25 +16,28 @@ _FALLBACK = {
 
 
 def _resolve(backend, implementation):
+    reg = None
     try:
         reg = _registration(OP)
     except (ImportError, ModuleNotFoundError, ValueError):
-        defaults = _DEFAULTS
-        options = _FALLBACK[backend]
-        blocks = _BLOCKS
-    else:
-        defaults = reg.defaults
-        options = reg.implementations(backend)
-        blocks = getattr(reg, "blocks", _BLOCKS)
+        pass
+    defaults = reg.defaults if reg is not None else _DEFAULTS
+    blocks = getattr(reg, "blocks", _BLOCKS) if reg is not None else _BLOCKS
     key = defaults[backend] if implementation == "default" else implementation
-    if not isinstance(key, str) or key not in options:
+    if not isinstance(key, str):
         raise ValueError("unknown implementation")
-    block = blocks.get(key, 256)
-    if isinstance(block, (tuple, list)):
-        threads = int(block[0])
+    if backend == "cuda" and key in blocks and key != "numpy_roll":
+        block = blocks[key]
     else:
-        threads = int(block)
-    return key, threads
+        options = reg.implementations(backend) if reg is not None else _FALLBACK.get(backend, {})
+        if key not in options:
+            raise ValueError("unknown implementation")
+        block = blocks.get(key, 256) if isinstance(blocks, dict) else 256
+    threads = int(block[0]) if isinstance(block, (tuple, list)) else int(block)
+    items = int(block[1]) if isinstance(block, (tuple, list)) and len(block) > 1 else 1
+    if items < 1:
+        items = 1
+    return key, threads, items
 
 
 def _backend(backend, first):
@@ -59,24 +64,38 @@ def _array(xp, backend, value, name, ndim):
     pointer = value.ctypes.data if xp is np else value.data.ptr
     if pointer % value.itemsize:
         raise ValueError("unaligned " + name)
-    if backend == "cuda" and value.device.id != xp.cuda.Device().id:
+    if backend == "cuda" and value.device.id != xp.cuda.runtime.getDevice():
         raise ValueError("wrong CUDA device")
     return value
 
 
 def _alpha(value, real):
+    t = type(value)
+    if t is complex or t is float or t is int:
+        try:
+            if t is complex:
+                re_v = real(value.real)
+                im_v = real(value.imag)
+            else:
+                re_v = real(value)
+                im_v = real(0.0)
+        except (OverflowError, ValueError, TypeError):
+            raise ValueError("invalid alpha")
+        if math.isfinite(re_v) and math.isfinite(im_v):
+            return re_v, im_v
+        raise ValueError("invalid alpha")
     if isinstance(value, (bool, np.bool_)) or not isinstance(
             value, (int, float, complex, np.integer, np.floating, np.complexfloating)):
         raise TypeError("finite real or complex scalar alpha required")
     try:
         with np.errstate(over="ignore", invalid="ignore", under="ignore"):
-            re = real(np.real(value))
-            im = real(np.imag(value))
+            re_v = real(np.real(value))
+            im_v = real(np.imag(value))
     except (OverflowError, ValueError, TypeError):
         raise ValueError("invalid alpha")
-    if not (np.isfinite(re) and np.isfinite(im)):
+    if not (np.isfinite(re_v) and np.isfinite(im_v)):
         raise ValueError("invalid alpha")
-    return re, im
+    return re_v, im_v
 
 
 def complex_axpy(alpha, x, y, *, backend=None, implementation="default"):
@@ -89,7 +108,7 @@ def complex_axpy(alpha, x, y, *, backend=None, implementation="default"):
         raise ValueError("x and y must have the same shape")
     real = np.float32 if x.dtype == np.complex64 else np.float64
     alpha_re, alpha_im = _alpha(alpha, real)
-    key, threads = _resolve(backend, implementation)
+    key, threads, items = _resolve(backend, implementation)
     if backend == "numpy":
         scalar = x.dtype.type(complex(float(alpha_re), float(alpha_im)))
         out = np.empty(x.shape, dtype=x.dtype)
@@ -97,7 +116,7 @@ def complex_axpy(alpha, x, y, *, backend=None, implementation="default"):
         np.add(out, y, out=out)
         return out
     n = x.shape[0]
-    blocks = (n + threads - 1) // threads
+    blocks = (n + threads * items - 1) // (threads * items)
     if blocks > 2**31 - 1:
         raise ValueError("launch too large")
     out = xp.empty(x.shape, dtype=x.dtype)
@@ -105,3 +124,5 @@ def complex_axpy(alpha, x, y, *, backend=None, implementation="default"):
     kernel = _kernel("linalg", "complex_axpy", precision, "")
     kernel((blocks,), (threads,), (x, y, out, np.int64(n), alpha_re, alpha_im))
     return out
+
+# candidate cuda_opt08 items-aware launch (256, 1)
