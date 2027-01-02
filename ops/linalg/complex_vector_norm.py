@@ -38,7 +38,7 @@ def complex_vector_norm(x, *, backend=None, implementation='default'):
     reg = _registration(OP)
     if implementation == 'default':
         implementation = reg.defaults[backend]
-    if implementation not in reg.implementations(backend):
+    if implementation not in (reg.blocks if backend == 'cuda' else reg.implementations(backend)):
         raise ValueError('unknown implementation')
     if xp is np:
         return _numpy(x)
@@ -55,10 +55,11 @@ def complex_vector_norm(x, *, backend=None, implementation='default'):
         raise ValueError('invalid block size')
     n = int(x.size)
     groups = (n + threads * items - 1) // (threads * items)
+    groups = max(1, min(512, groups))
     if groups > 2**31 - 1:
         raise ValueError('launch too large')
-    kernel = _kernel('linalg', 'complex_vector_norm',
-                     'float' if real is np.float32 else 'double', variant)
+    prec = 'float' if real is np.float32 else 'double'
+    kernel = _kernel('linalg', 'complex_vector_norm', prec, variant)
     out = xp.empty(1, dtype=real)
     scratch = xp.empty(groups, dtype=real)
     counter = xp.zeros(1, dtype=np.int32)

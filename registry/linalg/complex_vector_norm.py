@@ -1,7 +1,7 @@
 from ...ops.linalg.complex_vector_norm import complex_vector_norm as call
 
-defaults = {'cuda': 'cuda_b256', 'numpy': 'numpy_roll'}
-blocks = {'cuda_b256': (256, 1, '')}
+defaults = {'cuda': 'cuda_opt11', 'numpy': 'numpy_roll'}
+blocks = {'cuda_opt11': (512, 2, ''), 'cuda_b256': (256, 1, '')}
 
 
 def implementations(backend):

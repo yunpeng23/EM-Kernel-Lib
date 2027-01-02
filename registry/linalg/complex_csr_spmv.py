@@ -1,7 +1,7 @@
 from ...ops.linalg.complex_csr_spmv import complex_csr_spmv as call
 
-defaults = {'cuda': 'cuda_b256', 'numpy': 'numpy_roll'}
-blocks = {'cuda_b256': (256, 1, '')}
+defaults = {'cuda': 'cuda_opt15', 'numpy': 'numpy_roll'}
+blocks = {'cuda_opt15': (256, 1, ''), 'cuda_b256': (256, 1, '')}
 
 
 def implementations(backend):

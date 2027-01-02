@@ -30,10 +30,12 @@ def _resolve(first, backend, implementation):
     if backend not in ('numpy', 'cuda'):
         raise ValueError('unknown backend')
     reg = _registration(OP)
-    options = reg.implementations(backend)
     if implementation == 'default':
         implementation = reg.defaults[backend]
-    if implementation not in options:
+    if backend == 'cuda':
+        if implementation not in reg.blocks:
+            raise ValueError('unsupported implementation')
+    elif implementation != 'numpy_roll':
         raise ValueError('unsupported implementation')
     if backend == 'cuda':
         import cupy as xp
@@ -100,9 +102,10 @@ def complex_csr_spmv(data, indices, indptr, x, *, backend=None, implementation='
         return _numpy(data, indices, indptr, x)
     out = xp.empty((n,), dtype=data.dtype)
     threads = _threads(reg, implementation)
-    grid = (n + threads - 1) // threads
+    gpr = max(1, threads // 4)
+    grid = (n + gpr - 1) // gpr
     if grid > 2**31 - 1:
         raise ValueError('launch too large')
-    kernel = _kernel('linalg', NAME, _precision(data.dtype), '')
+    kernel = _kernel('linalg', NAME, ('float' if data.dtype.itemsize == 8 else 'double'), '')
     kernel((grid,), (threads,), (data, indices, indptr, x, out, np.int64(n)))
     return out
